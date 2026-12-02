@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withDeadlines } from '../../../mocks/deadlines';
+import { withDeadlines } from '../../../test/fixtures/deadlines';
 import type { Appointment } from '../types';
 import { canJoin, firstJoinable, joinStateOf, joinWindowFor, timeUntilOpen } from './join-window';
 

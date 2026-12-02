@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withDeadlines } from '../../../mocks/deadlines';
+import { withDeadlines } from '../../../test/fixtures/deadlines';
 
 import type { Appointment } from '../types';
 import { agendaSections, filterAgenda, inPeriod, EMPTY_AGENDA_FILTERS } from './agenda';

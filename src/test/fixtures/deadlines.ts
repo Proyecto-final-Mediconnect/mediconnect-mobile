@@ -1,4 +1,4 @@
-import type { Appointment } from '../features/appointments/types';
+import type { Appointment } from '../../features/appointments/types';
 
 type DeadlineKey =
   'paymentDueAt' | 'joinOpensAt' | 'joinClosesAt' | 'manualCloseUntil' | 'fullRefundUntil';

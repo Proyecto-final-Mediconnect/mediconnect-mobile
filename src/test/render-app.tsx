@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { RequestHandler } from 'msw';
 
-import { turnosDemo } from '../mocks/appointments';
-import { accesosDemo } from '../mocks/medipass';
-import { avisosDemo } from '../mocks/notifications';
+import { turnosDemo } from './fixtures/appointments';
+import { accesosDemo } from './fixtures/medipass';
+import { avisosDemo } from './fixtures/notifications';
 import { RootNavigator } from '../navigation/RootNavigator';
 import { server } from './msw-server';
 import { servirDatosDelPaciente } from './patient-api';

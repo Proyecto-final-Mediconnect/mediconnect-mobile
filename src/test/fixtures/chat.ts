@@ -4,7 +4,8 @@ import type {
   ConversationInbox,
   ConversationSummary,
   MessagesPage,
-} from '../features/chat/types';
+} from '../../features/chat/types';
+import { desdeArgentina, diaArgentino } from '../../shared/lib/argentina-time';
 import { PACIENTE_DEMO } from './patient';
 
 /**
@@ -67,6 +68,11 @@ function mensaje(
 function crear(ahora: Date): void {
   secuencia = 0;
   const hace = (minutos: number): Date => new Date(ahora.getTime() - minutos * 60_000);
+  // Los dos últimos mensajes tienen que caer "hoy" en Argentina. Restar minutos
+  // a ciegas los manda a ayer si los tests corren apenas pasada la medianoche.
+  const inicioDeHoy = desdeArgentina(diaArgentino(ahora), '00:00').getTime();
+  const hoyHace = (minutos: number): Date =>
+    new Date(Math.max(ahora.getTime() - minutos * 60_000, inicioDeHoy + (60 - minutos) * 60_000));
   const yo = PACIENTE_DEMO.id;
   const ana = GARCIA_CHAT.id;
   const id = CONVERSACION_GARCIA;
@@ -85,8 +91,8 @@ function crear(ahora: Date): void {
         ),
         mensaje(id, ana, 'Hola Marina, sí, cuando los tengas.', hace(25 * 60), true),
         mensaje(id, yo, 'Listo, los subí a la historia clínica.', hace(24 * 60), true),
-        mensaje(id, ana, 'Los vi, está todo bien.', hace(12), false),
-        mensaje(id, ana, 'Seguí con la misma dosis y nos vemos en el control.', hace(11), false),
+        mensaje(id, ana, 'Los vi, está todo bien.', hoyHace(12), false),
+        mensaje(id, ana, 'Seguí con la misma dosis y nos vemos en el control.', hoyHace(11), false),
       ],
     },
   ];

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { perfilDe, PROFESIONALES } from '../mocks/catalog';
+import { perfilDe, PROFESIONALES } from '../test/fixtures/catalog';
 import { API_URL, server } from '../test/msw-server';
 import { renderApp } from '../test/render-app';
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { __notifications } from '../../test-stubs/expo-notifications';
 import type { Appointment } from '../features/appointments/types';
 import { appointmentPushData, pushTarget } from '../infrastructure/notifications/push';
-import { turnosDemo } from '../mocks/appointments';
+import { turnosDemo } from '../test/fixtures/appointments';
 import { API_URL } from '../test/msw-server';
 import { renderApp } from '../test/render-app';
 

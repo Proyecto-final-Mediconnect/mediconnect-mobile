@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { withDeadlines } from '../../../mocks/deadlines';
+import { withDeadlines } from '../../../test/fixtures/deadlines';
 import { render as renderBase, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';

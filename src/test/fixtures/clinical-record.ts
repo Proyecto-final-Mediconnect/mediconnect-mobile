@@ -1,5 +1,5 @@
-import type { ClinicalEntry, EntryAuthor } from '../features/clinical-records/types';
-import { enArgentina } from '../shared/lib/argentina-time';
+import type { ClinicalEntry, EntryAuthor } from '../../features/clinical-records/types';
+import { enArgentina } from '../../shared/lib/argentina-time';
 import { PACIENTE_DEMO } from './patient';
 
 /**

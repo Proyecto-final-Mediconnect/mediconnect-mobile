@@ -306,12 +306,13 @@ describe('sesión del paciente', () => {
       expect(await screen.findByRole('heading', { name: /, Marina$/ })).toBeVisible();
     });
 
-    it('una sesión guardada que no es de un paciente se descarta', async () => {
+    it('una sesión guardada que no es de un paciente se descarta y avisa por qué', async () => {
       await iniciarSesionGuardada(PROFESIONAL);
 
       await abrirApp();
 
       expect(screen.getByRole('heading', { name: 'Ingresá a tu cuenta' })).toBeVisible();
+      expect(await screen.findByText(/La app de MediConnect es para pacientes/)).toBeVisible();
       expect(__secureStore.items.size).toBe(0);
     });
   });

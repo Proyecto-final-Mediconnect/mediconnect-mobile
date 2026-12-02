@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { POLL_INTERVAL_MS } from '../features/chat/hooks/use-chat';
-import { CONVERSACION_GARCIA, chatDemo } from '../mocks/chat';
+import { CONVERSACION_GARCIA, chatDemo } from '../test/fixtures/chat';
 import { __abiertas } from '../../test-stubs/expo-web-browser';
 import { __fotos } from '../../test-stubs/expo-image-picker';
 import { API_URL } from '../test/msw-server';

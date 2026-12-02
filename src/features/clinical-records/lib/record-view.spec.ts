@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { crearHistoriaDemo } from '../../../mocks/clinical-record';
+import { crearHistoriaDemo } from '../../../test/fixtures/clinical-record';
 import {
   correctionLinks,
   currentVersions,

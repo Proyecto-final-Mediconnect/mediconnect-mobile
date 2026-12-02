@@ -114,8 +114,9 @@ export function SessionProvider({ children }: { children: ReactNode }): React.JS
         // se recupera sola mientras el refresh token siga vigente.
         const user = await fetchMe();
         if (user.role !== 'PACIENTE') {
+          // Sin el aviso, la app vuelve al ingreso sin explicar por qué.
           await clearSessionTokens();
-          return actualizar({ status: 'signedOut' });
+          return actualizar({ status: 'signedOut', notice: new NotPatientError().message });
         }
         actualizar({ status: 'signedIn', user });
       } catch (err) {
