@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { withDeadlines } from '../../../mocks/deadlines';
+import { withDeadlines } from '../../../test/fixtures/deadlines';
 import { describe, expect, it } from 'vitest';
 
 import type { Appointment } from '../types';

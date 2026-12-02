@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { withDeadlines } from '../../../mocks/deadlines';
+import { withDeadlines } from '../../../test/fixtures/deadlines';
 
 import { mensajesCapturados } from '../../../../test-stubs/sentry-react-native';
 

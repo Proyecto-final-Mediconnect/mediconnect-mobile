@@ -1,15 +1,15 @@
 import { http, HttpResponse } from 'msw';
 
 import type { PatientProfile } from '../features/patient-profile/types';
-import { turnosDemo } from '../mocks/appointments';
-import { chatDemo } from '../mocks/chat';
+import { turnosDemo } from './fixtures/appointments';
+import { chatDemo } from './fixtures/chat';
 import { multipartFields } from './multipart';
 import { matchesSearch } from '../features/catalog/lib/catalog';
-import { disponibilidadDe, ESPECIALIDADES, perfilDe, PROFESIONALES } from '../mocks/catalog';
-import { crearHistoriaDemo } from '../mocks/clinical-record';
-import { accesosDemo, codigoDemo, historialDemo, VITAL_DEMO } from '../mocks/medipass';
-import { avisosDemo } from '../mocks/notifications';
-import { PACIENTE_DEMO } from '../mocks/patient';
+import { disponibilidadDe, ESPECIALIDADES, perfilDe, PROFESIONALES } from './fixtures/catalog';
+import { crearHistoriaDemo } from './fixtures/clinical-record';
+import { accesosDemo, codigoDemo, historialDemo, VITAL_DEMO } from './fixtures/medipass';
+import { avisosDemo } from './fixtures/notifications';
+import { PACIENTE_DEMO } from './fixtures/patient';
 import { API_URL, server } from './msw-server';
 
 export const FICHA: PatientProfile = {

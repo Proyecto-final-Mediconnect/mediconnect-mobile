@@ -4,7 +4,7 @@ import type {
   ConversationInbox,
   ConversationSummary,
   MessagesPage,
-} from '../features/chat/types';
+} from '../../features/chat/types';
 import { PACIENTE_DEMO } from './patient';
 
 /**

@@ -3,7 +3,7 @@ import type {
   MediPassCode,
   MediPassHistory,
   VitalBlock,
-} from '../features/medipass/types';
+} from '../../features/medipass/types';
 /** Cada cuánto rota el código en el backend (ENG-72): lo que informa `GET /config`. */
 const ROTACION_MS = 5 * 60_000;
 

@@ -1,4 +1,4 @@
-import type { InAppInbox, InAppNotification } from '../features/notifications/types';
+import type { InAppInbox, InAppNotification } from '../../features/notifications/types';
 
 /**
  * Avisos de ejemplo para los tests: lo que contesta el backend falso (MSW) en

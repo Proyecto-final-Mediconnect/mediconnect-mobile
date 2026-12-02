@@ -1,5 +1,5 @@
-import type { Appointment, AppointmentParty } from '../features/appointments/types';
-import { desdeArgentina, diaArgentino, enArgentina } from '../shared/lib/argentina-time';
+import type { Appointment, AppointmentParty } from '../../features/appointments/types';
+import { desdeArgentina, diaArgentino, enArgentina } from '../../shared/lib/argentina-time';
 import { withDeadlines } from './deadlines';
 import { PACIENTE_DEMO } from './patient';
 

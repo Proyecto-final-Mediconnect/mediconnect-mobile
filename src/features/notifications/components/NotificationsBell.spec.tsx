@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { avisosDemo } from '../../../mocks/notifications';
+import { avisosDemo } from '../../../test/fixtures/notifications';
 import { API_URL } from '../../../test/msw-server';
 import { renderApp } from '../../../test/render-app';
 
