@@ -153,7 +153,9 @@ describe('Inicio', () => {
     await renderApp();
 
     expect(await screen.findByText('TU RESUMEN')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pagaste: $54.000' })).toBeInTheDocument();
+    // El título aparece mientras el resumen todavía carga: hay que esperar los
+    // números, no darlos por llegados (fallaba en CI cuando la respuesta tardaba).
+    expect(await screen.findByRole('button', { name: 'Pagaste: $54.000' })).toBeInTheDocument();
     expect(screen.getByText('Por 4 turnos · 1 pendiente')).toBeInTheDocument();
     expect(screen.getByText('2 al MediPass · 5 a tu historia')).toBeInTheDocument();
 
