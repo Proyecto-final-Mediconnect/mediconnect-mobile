@@ -1,10 +1,10 @@
-import type { Availability, AvailabilityDay } from '../features/appointments/types';
+import type { Availability, AvailabilityDay } from '../../features/appointments/types';
 import type {
   ProfessionalCard,
   PublicProfessionalProfile,
   Specialty,
-} from '../features/catalog/types';
-import { diaArgentino } from '../shared/lib/argentina-time';
+} from '../../features/catalog/types';
+import { diaArgentino } from '../../shared/lib/argentina-time';
 
 /**
  * Catálogo de ejemplo para los tests (los sirve `src/test/patient-api.ts` con

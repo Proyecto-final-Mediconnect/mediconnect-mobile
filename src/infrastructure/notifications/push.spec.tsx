@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { __notifications } from '../../../test-stubs/expo-notifications';
 import { __secureStore } from '../../../test-stubs/expo-secure-store';
-import { CONVERSACION_GARCIA, GARCIA_CHAT } from '../../mocks/chat';
+import { CONVERSACION_GARCIA, GARCIA_CHAT } from '../../test/fixtures/chat';
 import { isViewingConversation } from '../../navigation/push-routing';
 import { RootNavigator } from '../../navigation/RootNavigator';
 import { API_URL, server } from '../../test/msw-server';

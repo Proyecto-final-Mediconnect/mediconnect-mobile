@@ -3,7 +3,7 @@ import * as Brightness from 'expo-brightness';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { codigoDemo } from '../mocks/medipass';
+import { codigoDemo } from '../test/fixtures/medipass';
 import { API_URL } from '../test/msw-server';
 import { renderApp } from '../test/render-app';
 
