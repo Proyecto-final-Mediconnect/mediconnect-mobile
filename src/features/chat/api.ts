@@ -1,5 +1,6 @@
 import { ApiError, apiRequest } from '../../shared/lib/api-client';
 import { MENSAJE_TAMANO } from '../patient-documents/lib/document-file';
+import { filePart } from '../patient-documents/lib/file-part';
 import type { PickedFile } from '../patient-documents/types';
 import type {
   AttachmentUrl,
@@ -61,9 +62,8 @@ export function markConversationRead(id: string): Promise<void> {
  * `POST /conversations/:id/attachments` (ENG-102): una foto o un PDF de hasta
  * 10 MB, con un texto opcional.
  *
- * Como en los documentos (ENG-164), en React Native el archivo va como
- * `{ uri, name, type }`: el `FormData` nativo lo lee del disco al mandar, sin
- * pasar los bytes por JavaScript.
+ * Como en los documentos (ENG-164), el archivo va con `filePart`: el `fetch` de
+ * Expo no acepta el `{ uri, name, type }` de React Native (ENG-250).
  */
 export async function sendAttachment(
   id: string,
@@ -71,7 +71,7 @@ export async function sendAttachment(
   contenido?: string,
 ): Promise<ChatMessage> {
   const form = new FormData();
-  form.append('file', { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+  form.append('file', filePart(file));
   if (contenido) form.append('contenido', contenido);
   try {
     return await apiRequest<ChatMessage>(conversationPath(id, '/attachments'), {

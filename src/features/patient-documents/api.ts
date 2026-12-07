@@ -1,5 +1,6 @@
 import { apiRequest, ApiError } from '../../shared/lib/api-client';
 import { MENSAJE_TAMANO } from './lib/document-file';
+import { filePart } from './lib/file-part';
 import type { IpsResumen } from '../patient-profile/ips';
 import type { DocumentDownload, PatientDocument, UploadDocumentInput } from './types';
 
@@ -30,22 +31,15 @@ export function fetchMyDocuments(): Promise<PatientDocument[]> {
 }
 
 /**
- * `POST /patients/me/documents`, multipart.
- *
- * En React Native el archivo va como `{ uri, name, type }`: el `FormData` nativo
- * lo lee del disco al mandar, sin pasar los bytes por JavaScript. No es un
- * `Blob`, de ahí el cast.
+ * `POST /patients/me/documents`, multipart. El archivo va con `filePart`: el
+ * `fetch` de Expo no acepta el `{ uri, name, type }` de React Native (ENG-250).
  */
 export async function uploadDocument(
   input: UploadDocumentInput,
   signal?: AbortSignal,
 ): Promise<PatientDocument> {
   const form = new FormData();
-  form.append('file', {
-    uri: input.file.uri,
-    name: input.file.name,
-    type: input.file.mimeType,
-  } as unknown as Blob);
+  form.append('file', filePart(input.file));
   form.append('type', input.type);
   form.append('title', input.title.trim());
   const fecha = input.documentDate?.trim();

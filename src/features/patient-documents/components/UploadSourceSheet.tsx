@@ -49,6 +49,7 @@ export function UploadSourceSheet({
   onPick,
   title = 'Subir un documento',
   description = 'Un estudio, informe o receta que traés de otro lugar. Lo ven los profesionales que te atienden.',
+  conResumen = true,
 }: {
   visible: boolean;
   onDismiss: () => void;
@@ -56,12 +57,18 @@ export function UploadSourceSheet({
   /** El chat (ENG-102) la reusa con su propio título y bajada. */
   title?: string;
   description?: string;
+  /**
+   * El resumen IPS (ENG-246) es de la historia clínica: el chat solo acepta
+   * fotos y PDF y lo rechazaría después de elegirlo (ENG-250).
+   */
+  conResumen?: boolean;
 }): React.JSX.Element {
+  const opciones = conResumen ? OPCIONES : OPCIONES.filter((o) => o.source !== 'resumen');
   return (
     <Sheet visible={visible} title={title} onDismiss={onDismiss}>
       <Text style={styles.bajada}>{description}</Text>
       <View accessibilityLabel="Cómo querés subirlo">
-        {OPCIONES.map((opcion, i) => (
+        {opciones.map((opcion, i) => (
           <Pressable
             key={opcion.source}
             accessibilityRole="button"
@@ -70,7 +77,7 @@ export function UploadSourceSheet({
             onPress={() => onPick(opcion.source)}
             style={({ pressed }) => [
               styles.opcion,
-              i < OPCIONES.length - 1 && styles.opcionBorde,
+              i < opciones.length - 1 && styles.opcionBorde,
               pressed && styles.presionada,
             ]}
           >

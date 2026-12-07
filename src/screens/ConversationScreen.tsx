@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -31,13 +31,30 @@ import { useTypingAnnouncement } from '../features/chat/hooks/use-typing-announc
 import { formatHour, layoutMessages, type MessageRow } from '../features/chat/lib/chat';
 import { UploadSourceSheet } from '../features/patient-documents/components/UploadSourceSheet';
 import { formatSize } from '../features/patient-documents/lib/document-file';
-import { pickFile, type PickSource } from '../features/patient-documents/lib/pick-file';
+import {
+  discardPickedFile,
+  pickFile,
+  type PickSource,
+} from '../features/patient-documents/lib/pick-file';
 import type { PickedFile } from '../features/patient-documents/types';
 import type { RootStackParamList } from '../navigation/types';
 import { useKeyboardHeight } from '../shared/hooks/use-keyboard-height';
 import { Screen, ScreenHeader } from '../shared/ui/Screen';
 import { ErrorState, LoadingState } from '../shared/ui/StatusViews';
 import { colors, fonts, fontSize, spacing } from '../shared/ui/theme';
+
+/**
+ * Un archivo que se está mandando o que no se pudo mandar (ENG-250). Vive como
+ * burbuja propia abajo de la lista hasta que el backend lo confirma: así se ve
+ * qué se está subiendo y, si falla, el motivo y el reintento quedan pegados al
+ * archivo en lugar de en el compositor.
+ */
+interface Subida {
+  file: PickedFile;
+  contenido?: string;
+  estado: 'enviando' | 'error';
+  motivo?: string;
+}
 
 /** El mismo tope que el backend (`MESSAGE_MAX_LENGTH`): el contador avisa antes de que rechace. */
 export const MESSAGE_MAX_LENGTH = 2000;
@@ -101,6 +118,27 @@ function Conversation({
   const enviar = useSendMessage(conversationId);
   const enviarArchivo = useSendAttachment(conversationId);
   const marcarLeido = useMarkConversationRead(conversationId, myId);
+  const [subida, setSubida] = useState<Subida | null>(null);
+  const { mutate: mandarArchivo } = enviarArchivo;
+
+  const subir = useCallback(
+    (file: PickedFile, contenido?: string): void => {
+      setSubida({ file, contenido, estado: 'enviando' });
+      mandarArchivo(
+        { file, contenido },
+        {
+          onSuccess: () => {
+            notifyMessage();
+            // La copia del caché no está cifrada: confirmado el envío, se borra.
+            discardPickedFile(file.uri);
+            setSubida(null);
+          },
+          onError: (err) => setSubida({ file, contenido, estado: 'error', motivo: err.message }),
+        },
+      );
+    },
+    [mandarArchivo, notifyMessage],
+  );
 
   // Cuando hay algo de la otra persona sin leer —al abrir, o porque llegó con la
   // consulta periódica—, se marca. Una sola vez por mensaje: el `ref` guarda el
@@ -152,16 +190,17 @@ function Conversation({
       conversationId={conversationId}
       escribiendo={othersTyping}
       sinConexionEnVivo={estado === 'sin-conexion'}
-      enviando={enviar.isPending || enviarArchivo.isPending}
-      error={
-        enviar.isError
-          ? enviar.error.message
-          : enviarArchivo.isError
-            ? enviarArchivo.error.message
-            : null
-      }
+      enviando={enviar.isPending || subida?.estado === 'enviando'}
+      error={enviar.isError ? enviar.error.message : null}
+      subida={subida}
+      onReintentar={() => {
+        if (subida) subir(subida.file, subida.contenido);
+      }}
+      onDescartar={() => {
+        if (subida) discardPickedFile(subida.file.uri);
+        setSubida(null);
+      }}
       onEnviar={(texto, limpiar) => {
-        enviarArchivo.reset();
         enviar.mutate(texto, {
           onSuccess: () => {
             notifyMessage();
@@ -171,20 +210,14 @@ function Conversation({
       }}
       onAdjuntar={(file, texto, limpiar) => {
         enviar.reset();
-        enviarArchivo.mutate(
-          { file, contenido: texto || undefined },
-          {
-            onSuccess: () => {
-              notifyMessage();
-              limpiar();
-            },
-          },
-        );
+        // El archivo pasa del compositor a su burbuja: el campo queda libre.
+        if (subida) discardPickedFile(subida.file.uri);
+        limpiar();
+        subir(file, texto || undefined);
       }}
       onEscribir={() => {
         notifyTyping();
         if (enviar.isError) enviar.reset();
-        if (enviarArchivo.isError) enviarArchivo.reset();
       }}
     />
   );
@@ -258,6 +291,10 @@ interface ChatProps {
   escribiendo?: boolean;
   /** Realtime no conectó: los mensajes llegan con la consulta de respaldo. */
   sinConexionEnVivo?: boolean;
+  /** El archivo que se está mandando o que falló (ENG-250). */
+  subida?: Subida | null;
+  onReintentar?: () => void;
+  onDescartar?: () => void;
 }
 
 /** La lista de mensajes y el campo para escribir, sin saber si la conversación ya existe. */
@@ -274,6 +311,9 @@ function Chat({
   conversationId,
   escribiendo = false,
   sinConexionEnVivo = false,
+  subida = null,
+  onReintentar,
+  onDescartar,
 }: ChatProps): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const { abierto: tecladoAbierto, margen, onLayout } = useKeyboardHeight();
@@ -307,6 +347,9 @@ function Chat({
   }
 
   const aviso = problemaArchivo ?? error;
+  const pendiente = subida ? (
+    <BurbujaSubida subida={subida} onReintentar={onReintentar} onDescartar={onDescartar} />
+  ) : null;
 
   return (
     // El teclado tapa la pantalla y el campo sube con él. En Android, solo lo que
@@ -318,7 +361,10 @@ function Chat({
         </Text>
       ) : null}
       {filas.length === 0 ? (
-        <View style={styles.fill}>{vacio}</View>
+        <View style={styles.fill}>
+          {vacio}
+          {pendiente ? <View style={styles.lista}>{pendiente}</View> : null}
+        </View>
       ) : (
         <FlatList
           inverted
@@ -331,7 +377,14 @@ function Chat({
           keyboardShouldPersistTaps="handled"
           // Con la lista invertida, el encabezado queda abajo: ahí van los tres puntos de
           // "escribiendo", como en la web.
-          ListHeaderComponent={escribiendo ? <TypingDots /> : undefined}
+          ListHeaderComponent={
+            pendiente || escribiendo ? (
+              <>
+                {pendiente}
+                {escribiendo ? <TypingDots /> : null}
+              </>
+            ) : undefined
+          }
           // Con la lista invertida, el "final" es arriba: el historial más viejo.
           ListFooterComponent={
             cargandoAnteriores ? (
@@ -435,11 +488,71 @@ function Chat({
           visible={eligiendo}
           title="Mandar un archivo"
           description="Una foto o un PDF de hasta 10 MB: un estudio, una receta, una foto de lo que te pasa. Solo lo ven vos y tu profesional."
+          conResumen={false}
           onDismiss={() => setEligiendo(false)}
           onPick={(source) => void elegir(source)}
         />
       ) : null}
     </Animated.View>
+  );
+}
+
+/**
+ * El archivo mientras sube, o el aviso de que no salió (ENG-250). Fetch no
+ * informa el avance de la subida, así que el indicador es de espera, no un
+ * porcentaje.
+ */
+function BurbujaSubida({
+  subida,
+  onReintentar,
+  onDescartar,
+}: {
+  subida: Subida;
+  onReintentar?: () => void;
+  onDescartar?: () => void;
+}): React.JSX.Element {
+  const { file, contenido, estado, motivo } = subida;
+  const fallo = estado === 'error';
+  return (
+    <View style={[styles.inicioGrupo, styles.burbujaFila, styles.derecha]}>
+      <View
+        style={[styles.burbuja, fallo ? styles.subidaFallida : styles.subiendo]}
+        accessibilityLabel={fallo ? `No se pudo enviar ${file.name}` : `Enviando ${file.name}`}
+      >
+        <View style={styles.subidaArchivo}>
+          {fallo ? (
+            <Ionicons name="alert-circle" size={18} color={colors.danger} />
+          ) : (
+            <ActivityIndicator size="small" color={colors.white} />
+          )}
+          <Text style={[styles.adjuntoNombre, !fallo && styles.contenidoMio]} numberOfLines={1}>
+            {file.name}
+          </Text>
+        </View>
+        {contenido ? (
+          <Text style={[styles.contenido, !fallo && styles.contenidoMio, styles.conAdjunto]}>
+            {contenido}
+          </Text>
+        ) : null}
+      </View>
+      {fallo ? (
+        <View style={styles.subidaError}>
+          <Text accessibilityRole="alert" style={styles.error}>
+            No se pudo enviar. {motivo}
+          </Text>
+          <View style={styles.subidaAcciones}>
+            <Pressable accessibilityRole="button" hitSlop={spacing.sm} onPress={onDescartar}>
+              <Text style={styles.subidaAccion}>Descartar</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" hitSlop={spacing.sm} onPress={onReintentar}>
+              <Text style={[styles.subidaAccion, styles.subidaReintentar]}>Reintentar</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <Text style={[styles.meta, styles.metaMia]}>Enviando…</Text>
+      )}
+    </View>
   );
 }
 
@@ -560,6 +673,18 @@ const styles = StyleSheet.create({
   },
   contenidoMio: { color: colors.white },
   conAdjunto: { marginTop: spacing.sm },
+  subiendo: { backgroundColor: colors.brandDeep, borderBottomRightRadius: 4, opacity: 0.75 },
+  subidaFallida: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    borderBottomRightRadius: 4,
+  },
+  subidaArchivo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  subidaError: { marginTop: 4, alignItems: 'flex-end', gap: 4 },
+  subidaAcciones: { flexDirection: 'row', gap: spacing.lg },
+  subidaAccion: { fontFamily: fonts.semibold, fontSize: fontSize.sm, color: colors.muted },
+  subidaReintentar: { color: colors.brandHover },
   adjunto: {
     flexDirection: 'row',
     alignItems: 'center',

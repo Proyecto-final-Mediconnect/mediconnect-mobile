@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { POLL_INTERVAL_MS } from '../features/chat/hooks/use-chat';
 import { CONVERSACION_GARCIA, chatDemo } from '../test/fixtures/chat';
+import { __documentos } from '../../test-stubs/expo-document-picker';
 import { __abiertas } from '../../test-stubs/expo-web-browser';
 import { __fotos } from '../../test-stubs/expo-image-picker';
 import { API_URL } from '../test/msw-server';
@@ -247,5 +248,139 @@ describe('Archivos en el chat (ENG-102)', () => {
     fireEvent.click(foto);
 
     await waitFor(() => expect(__abiertas.at(-1)).toBe(`https://storage.test/${id}`));
+  });
+});
+
+describe('Estado del archivo al mandarlo (ENG-250)', () => {
+  /** Abre el chat con García con `handlers` extra y elige el PDF del stub. */
+  async function elegirPdf(...handlers: Parameters<typeof renderApp>): Promise<void> {
+    await renderApp(...handlers);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mensajes' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Conversación con Ana García/ }));
+    await screen.findByText('Los vi, está todo bien.');
+    fireEvent.click(screen.getByRole('button', { name: 'Adjuntar una foto o un PDF' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir un PDF' }));
+    await screen.findByText('Hemograma_marzo.pdf');
+  }
+
+  it('test_should_send_multipart_attachment_given_picked_pdf: mientras sube se ve la burbuja con el nombre', async () => {
+    let soltar: () => void = () => {};
+    const respuesta = new Promise<void>((r) => (soltar = r));
+    let campos: Record<string, string> = {};
+    await elegirPdf(
+      http.post(`${API_URL}/conversations/:id/attachments`, async ({ params, request }) => {
+        campos = await multipartFields(request);
+        await respuesta;
+        return HttpResponse.json(
+          chatDemo.enviarArchivo(
+            String(params.id),
+            { tipo: 'application/pdf', tamano: 245_000 },
+            '',
+          ),
+          { status: 201 },
+        );
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+
+    expect(await screen.findByLabelText('Enviando Hemograma_marzo.pdf')).toBeInTheDocument();
+    expect(screen.getByText('Enviando…')).toBeInTheDocument();
+    // El archivo pasó del compositor a la burbuja.
+    expect(screen.queryByRole('button', { name: 'Quitar Hemograma_marzo.pdf' })).toBeNull();
+
+    act(() => soltar());
+
+    expect(await screen.findByRole('button', { name: 'Abrir pdf (239 KB)' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Enviando Hemograma_marzo.pdf')).toBeNull();
+    expect(campos.file).toBeDefined();
+  });
+
+  it('test_should_show_backend_reason_given_rejected_attachment: muestra el motivo y deja reintentar', async () => {
+    let intentos = 0;
+    await elegirPdf(
+      http.post(`${API_URL}/conversations/:id/attachments`, ({ params }) => {
+        intentos++;
+        if (intentos === 1) {
+          return HttpResponse.json(
+            { statusCode: 400, message: 'El PDF tiene contenido activo y no se puede subir.' },
+            { status: 400 },
+          );
+        }
+        return HttpResponse.json(
+          chatDemo.enviarArchivo(
+            String(params.id),
+            { tipo: 'application/pdf', tamano: 245_000 },
+            '',
+          ),
+          { status: 201 },
+        );
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se pudo enviar. El PDF tiene contenido activo y no se puede subir.',
+    );
+    expect(screen.getByLabelText('No se pudo enviar Hemograma_marzo.pdf')).toBeInTheDocument();
+    // No queda colgado: se puede seguir escribiendo.
+    expect(screen.getByLabelText('Mensaje')).not.toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByRole('button', { name: 'Abrir pdf (239 KB)' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(intentos).toBe(2);
+  });
+
+  it('un envío que falló se puede descartar', async () => {
+    await elegirPdf(
+      http.post(`${API_URL}/conversations/:id/attachments`, () => HttpResponse.error()),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await screen.findByLabelText('No se pudo enviar Hemograma_marzo.pdf');
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(screen.queryByLabelText('No se pudo enviar Hemograma_marzo.pdf')).toBeNull();
+  });
+
+  it('el chat no ofrece el resumen de salud (IPS): solo acepta fotos y PDF', async () => {
+    await elegirPdf();
+    fireEvent.click(screen.getByRole('button', { name: 'Adjuntar una foto o un PDF' }));
+
+    expect(await screen.findByRole('button', { name: 'Elegir un PDF' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Resumen de salud (IPS)' })).toBeNull();
+  });
+
+  it('test_should_reject_before_upload_given_file_over_10mb', async () => {
+    let subidas = 0;
+    __documentos.proximo = {
+      name: 'Resonancia.pdf',
+      size: 11 * 1024 * 1024,
+      uri: 'file:///cache/DocumentPicker/Resonancia.pdf',
+      mimeType: 'application/pdf',
+      lastModified: 0,
+    };
+    await renderApp(
+      http.post(`${API_URL}/conversations/:id/attachments`, () => {
+        subidas++;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Mensajes' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Conversación con Ana García/ }));
+    await screen.findByText('Los vi, está todo bien.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adjuntar una foto o un PDF' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir un PDF' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El archivo no puede pasar los 10 MB.',
+    );
+    expect(screen.queryByText('Resonancia.pdf')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(subidas).toBe(0);
   });
 });

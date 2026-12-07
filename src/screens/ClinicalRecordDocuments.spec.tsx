@@ -134,12 +134,20 @@ describe('Mis documentos en la historia clínica (ENG-164)', () => {
         sourceInstitution: 'Hospital Italiano',
       },
     ]);
-    // El archivo va como lo lee el FormData de React Native: desde el disco.
-    expect(append).toHaveBeenCalledWith('file', {
-      uri: 'file:///cache/ImagePicker/estudio.jpg',
+    // El archivo va como lo acepta el fetch de Expo (ENG-250): nombre, tipo y
+    // los bytes que se leen del disco al mandar.
+    const parte = append.mock.calls.find(([campo]) => campo === 'file')?.[1] as unknown as {
+      name: string;
+      type: string;
+      bytes: () => Promise<Uint8Array>;
+    };
+    expect(parte).toMatchObject({
       name: expect.stringMatching(/^foto-.*\.jpg$/),
       type: 'image/jpeg',
     });
+    expect(new TextDecoder().decode(await parte.bytes())).toBe(
+      'file:///cache/ImagePicker/estudio.jpg',
+    );
     // Comprimida a JPEG, que es lo que evita la HEIC del iPhone.
     expect(__fotos.aperturas[0]).toMatchObject({
       origen: 'camera',
