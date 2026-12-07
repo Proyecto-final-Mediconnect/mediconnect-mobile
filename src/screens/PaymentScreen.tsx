@@ -21,6 +21,8 @@ import {
   useStartCheckout,
 } from '../features/payments/hooks/use-payment';
 import { PaymentReceiptCard } from '../features/payments/components/PaymentReceiptCard';
+import { chargeLines } from '../features/payments/lib/charges';
+import { usePublicConfig } from '../shared/config/public-config';
 import { canPay, paymentOutcomeOf, type PaymentOutcome } from '../features/payments/lib/payment';
 import { formatRestante, restanteParaPagar } from '../features/payments/lib/receipt';
 import { DeviceCheckButton } from '../features/video/components/DeviceCheckButton';
@@ -62,6 +64,7 @@ export function PaymentScreen(): React.JSX.Element {
   const { params } = useRoute<RouteProp<RootStackParamList, 'Pago'>>();
   const turnos = useMyAppointments();
   const turno = turnos.data?.find((t) => t.id === params.appointmentId) ?? null;
+  const commission = usePublicConfig()?.commission;
 
   const iniciar = useStartCheckout();
   // `isPending` recién cambia en el próximo render: dos toques seguidos lo leen
@@ -177,9 +180,18 @@ export function PaymentScreen(): React.JSX.Element {
       <Text style={styles.cuando}>{formatShortDay(turno.date, turno.startTime).toUpperCase()}</Text>
       <Text style={styles.nombre}>{professionalName(turno)}</Text>
       <Text style={styles.detalleTexto}>Videoconsulta · {turno.durationMinutes} min</Text>
-      <View style={styles.total}>
-        <Text style={styles.totalRotulo}>Total</Text>
-        <Text style={styles.totalMonto}>{formatPrice(turno.price)}</Text>
+      {/* ENG-212: el mismo desglose que en la web y en el comprobante. */}
+      <View style={styles.lineas}>
+        {chargeLines(turno.price, 'Consulta', commission).map((linea) => (
+          <View key={linea.label} style={linea.isTotal ? styles.total : styles.linea}>
+            <Text style={linea.isTotal ? styles.totalRotulo : styles.lineaRotulo}>
+              {linea.label}
+            </Text>
+            <Text style={linea.isTotal ? styles.totalMonto : styles.lineaMonto}>
+              {linea.display ?? formatPrice(linea.amount)}
+            </Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -430,6 +442,10 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   totalRotulo: { fontFamily: fonts.semibold, fontSize: fontSize.sm, color: colors.muted },
+  lineas: { marginTop: spacing.md, gap: spacing.xs },
+  linea: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  lineaRotulo: { fontFamily: fonts.medium, fontSize: fontSize.sm, color: colors.muted },
+  lineaMonto: { fontFamily: fonts.semibold, fontSize: fontSize.sm, color: colors.ink },
   totalMonto: { fontFamily: fonts.bold, fontSize: fontSize.lg, color: colors.brandDeep },
   aviso: {
     fontFamily: fonts.medium,

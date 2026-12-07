@@ -380,7 +380,10 @@ export function BookAppointmentScreen(): React.JSX.Element {
         </Text>
       ) : precio !== null ? (
         <Text style={styles.pie}>
-          La videoconsulta sale {formatPrice(precio)}. Se paga después de reservar.
+          La videoconsulta sale {formatPrice(precio)}
+          {/* ENG-212: la comisión la paga el profesional. */}
+          {config?.commission.paidBy === 'PROFESIONAL' ? ', sin cargo de servicio' : ''}. Se paga
+          después de reservar.
         </Text>
       ) : null}
 

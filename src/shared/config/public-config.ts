@@ -22,6 +22,15 @@ export interface PublicConfig {
     maxFullRefundHours: number;
     minPartialRefundPercent: number;
   };
+  /**
+   * Comisión de la plataforma (ENG-212, ADR-019 §2). La paga el profesional:
+   * el paciente paga el precio publicado.
+   */
+  commission: {
+    firstConsultationPercent: number;
+    followUpPercent: number;
+    paidBy: 'PROFESIONAL';
+  };
 }
 
 export function getPublicConfig(): Promise<PublicConfig> {
