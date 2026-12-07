@@ -19,3 +19,10 @@ export function captureMessage(message: string, context?: unknown): string {
   mensajesCapturados.push({ message, context });
   return 'evento';
 }
+
+export const excepcionesCapturadas: { error: unknown; context: unknown }[] = [];
+
+export function captureException(error: unknown, context?: unknown): string {
+  excepcionesCapturadas.push({ error, context });
+  return 'evento';
+}

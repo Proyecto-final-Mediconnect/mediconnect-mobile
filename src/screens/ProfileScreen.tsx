@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { useState, type ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 
 import { useSession, useSessionUser } from '../features/auth/session';
 import { displayNameOf, initialsOf } from '../features/auth/types';
 import { useMyProfile } from '../features/patient-profile/hooks/use-my-profile';
 import { isEmpty, toForm } from '../features/patient-profile/vital-info';
+import { enablePush, pushStatus, type PushStatus } from '../infrastructure/notifications/push';
 import { Button } from '../shared/ui/Button';
 import { ConfirmSheet } from '../shared/ui/ConfirmSheet';
 import { Notice } from '../shared/ui/Notice';
@@ -150,6 +151,8 @@ export function ProfileScreen(): React.JSX.Element {
         </>
       ) : null}
 
+      <Notificaciones />
+
       <Text style={styles.seccion}>PRIVACIDAD</Text>
       <View style={styles.grupo}>
         <Fila
@@ -193,6 +196,74 @@ export function ProfileScreen(): React.JSX.Element {
         onConfirm={() => void cerrarSesion()}
       />
     </Screen>
+  );
+}
+
+const ESTADO_AVISOS: Record<PushStatus, string> = {
+  activas: 'Activadas: te avisamos de mensajes y cambios en tus turnos.',
+  desactivadas: 'Desactivadas: no te llegan avisos de mensajes ni de turnos.',
+  bloqueadas: 'Bloqueadas en los ajustes del celular.',
+};
+
+/**
+ * Los avisos push (ENG-232): cómo están y, si no están, activarlos. Si el
+ * paciente dijo "Ahora no" al entrar, este es el camino para cambiar de idea.
+ * Al volver de los ajustes del celular se vuelve a leer el permiso.
+ */
+function Notificaciones(): React.JSX.Element | null {
+  const [estado, setEstado] = useState<PushStatus | null>(null);
+  const [activando, setActivando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const leer = useCallback(() => {
+    pushStatus()
+      .then(setEstado)
+      .catch(() => setEstado(null));
+  }, []);
+
+  useEffect(() => {
+    leer();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') leer();
+    });
+    return () => sub.remove();
+  }, [leer]);
+
+  async function activar(): Promise<void> {
+    setActivando(true);
+    setError(null);
+    try {
+      setEstado(await enablePush());
+    } catch {
+      setError('No pudimos activar los avisos. Probá de nuevo en un rato.');
+    } finally {
+      setActivando(false);
+    }
+  }
+
+  if (!estado) return null;
+  return (
+    <>
+      <Text style={styles.seccion}>NOTIFICACIONES</Text>
+      <View style={styles.grupo}>
+        <Fila
+          icono={estado === 'activas' ? 'notifications-outline' : 'notifications-off-outline'}
+          rotulo="Avisos en este celular"
+          valor={ESTADO_AVISOS[estado]}
+          ultima
+        />
+      </View>
+      {error ? <Notice icon="alert-circle-outline" message={error} /> : null}
+      {estado === 'activas' ? null : (
+        <Button
+          label={estado === 'bloqueadas' ? 'Abrir ajustes del celular' : 'Activar avisos'}
+          variant="secondary"
+          onPress={() => void activar()}
+          loading={activando}
+          fullWidth
+        />
+      )}
+    </>
   );
 }
 

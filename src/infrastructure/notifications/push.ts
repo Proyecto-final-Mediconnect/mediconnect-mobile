@@ -1,7 +1,8 @@
+import * as Sentry from '@sentry/react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 
 import { apiRequest } from '../../shared/lib/api-client';
 
@@ -141,6 +142,26 @@ async function deviceToken(): Promise<string> {
 }
 
 /**
+ * Un fallo del push, a Sentry (ENG-232). En el celular de un paciente un
+ * `console.warn` no lo lee nadie, y sin push los avisos no llegan en silencio.
+ * Solo la etapa: el token del dispositivo no viaja.
+ */
+function reportarFallo(etapa: 'registro' | 'baja', err: unknown): void {
+  console.warn(`Push: falló el ${etapa}.`, err);
+  Sentry.captureException(err, { level: 'warning', tags: { push: etapa } });
+}
+
+/** Registra el token de este celular en el backend. Tira si algo falla. */
+async function registrarToken(): Promise<void> {
+  const token = await deviceToken();
+  await apiRequest<void>('/push-tokens', {
+    method: 'POST',
+    body: { token, platform: Platform.OS === 'ios' ? 'ios' : 'android' },
+    fallbackMessage: 'No pudimos activar los avisos.',
+  });
+}
+
+/**
  * Pide el permiso si hace falta y registra el token en el backend. Se llama con
  * la sesión iniciada. **Nunca tira**: sin push la app funciona igual, y el
  * mensaje queda en el chat y en el aviso in-app.
@@ -155,7 +176,7 @@ export async function registerForPush(): Promise<void> {
     let { status } = actual;
     if (status !== 'granted' && actual.canAskAgain) {
       // Se explica una sola vez. Si dijo "Ahora no", puede activarlo después
-      // desde los ajustes del celular.
+      // desde Mi perfil.
       if ((await SecureStore.getItemAsync(ASKED_KEY)) === '1') return;
       // La marca va después de la respuesta: si la app se cierra con el cartel
       // abierto, la próxima vez se vuelve a explicar.
@@ -166,17 +187,51 @@ export async function registerForPush(): Promise<void> {
     }
     if (status !== 'granted') return;
 
-    const token = await deviceToken();
-
-    await apiRequest<void>('/push-tokens', {
-      method: 'POST',
-      body: { token, platform: Platform.OS === 'ios' ? 'ios' : 'android' },
-      fallbackMessage: 'No pudimos activar los avisos.',
-    });
+    await registrarToken();
   } catch (err) {
     // Emulador sin Google Play, sin credenciales de FCM en EAS, sin red…
-    console.warn('No se pudieron activar las notificaciones push.', err);
+    reportarFallo('registro', err);
   }
+}
+
+/**
+ * Cómo están los avisos en este celular, para Mi perfil (ENG-232).
+ * `bloqueadas`: el sistema ya no deja preguntar; solo se activan desde los ajustes.
+ */
+export type PushStatus = 'activas' | 'desactivadas' | 'bloqueadas';
+
+export async function pushStatus(): Promise<PushStatus> {
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (status === 'granted') return 'activas';
+  return canAskAgain ? 'desactivadas' : 'bloqueadas';
+}
+
+/**
+ * El "Activar" de Mi perfil: lo pidió el paciente, así que no se explica de
+ * nuevo. Si el sistema ya no deja preguntar, abre los ajustes de la app.
+ * Devuelve cómo quedaron; si el registro en el backend falla, lo reporta y tira
+ * para que la pantalla lo diga.
+ */
+export async function enablePush(): Promise<PushStatus> {
+  await ensureChannel();
+  const actual = await Notifications.getPermissionsAsync();
+  let { status } = actual;
+  if (status !== 'granted') {
+    if (!actual.canAskAgain) {
+      await Linking.openSettings();
+      return 'bloqueadas';
+    }
+    await SecureStore.setItemAsync(ASKED_KEY, '1');
+    ({ status } = await Notifications.requestPermissionsAsync());
+    if (status !== 'granted') return pushStatus();
+  }
+  try {
+    await registrarToken();
+  } catch (err) {
+    reportarFallo('registro', err);
+    throw err;
+  }
+  return 'activas';
 }
 
 /**
@@ -200,6 +255,6 @@ export async function unregisterFromPush(): Promise<void> {
       fallbackMessage: 'No pudimos desactivar los avisos.',
     });
   } catch (err) {
-    console.warn('No se pudo borrar el token de push.', err);
+    reportarFallo('baja', err);
   }
 }

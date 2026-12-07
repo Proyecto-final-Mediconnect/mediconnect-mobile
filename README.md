@@ -13,7 +13,7 @@ cámara, QR, secure storage y file system.
 
 | Capa          | Tecnología                                                                  |
 | ------------- | --------------------------------------------------------------------------- |
-| Framework     | React Native 0.85 + Expo SDK 56 (managed)                                   |
+| Framework     | React Native 0.88 + Expo SDK 58 (managed)                                   |
 | Lenguaje      | TypeScript estricto (§3.4.1)                                                |
 | Lint / Format | ESLint (`@typescript-eslint` + `react` + `react-hooks`) + Prettier (§3.4.2) |
 | Testing       | Vitest + React Testing Library (§3.4.10)                                    |
@@ -21,7 +21,7 @@ cámara, QR, secure storage y file system.
 
 ## Requisitos
 
-- **Node.js 20 LTS o superior** (recomendado 22 LTS; Expo SDK 56 / RN 0.85 no
+- **Node.js 20 LTS o superior** (recomendado 22 LTS; Expo SDK 58 / RN 0.88 no
   soportan versiones menores a 20).
 - **npm** (incluido con Node).
 - App **Expo Go** en un dispositivo físico, o un emulador Android / simulador iOS,
@@ -44,7 +44,8 @@ cp .env.example .env   # completar con los valores del entorno local
 | Variable                                                     | Descripción                                                                                                           |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | `EXPO_PUBLIC_API_URL`                                        | URL base de la API REST del backend.                                                                                  |
-| `EXPO_PUBLIC_ENV`                                            | Entorno lógico: `development` \| `staging` \| `production`.                                                           |
+| `EXPO_PUBLIC_WEB_URL`                                        | URL de la web: textos legales, recuperar contraseña y la ficha del MediPass. Sin valor por defecto (ENG-232).         |
+| `EXPO_PUBLIC_ENV`                                            | Entorno lógico: `development` \| `preview` \| `production`. En EAS lo fija `eas.json` según el perfil.                |
 | `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Realtime del chat (mensajes en vivo, "escribiendo…", "Leído"). Sin ellas el chat sigue andando con consulta cada 4 s. |
 | `EXPO_TOKEN`                                                 | Token de Expo para EAS Build en CI (solo CI, no se expone al cliente).                                                |
 
@@ -95,32 +96,42 @@ interno, sin cuenta de desarrollador ni revisión de la store.
   `preview` (`autoIncrement: true`).
 - Las variables del entorno `preview` de EAS quedan **fijas dentro del APK**.
   Nunca una IP local: el APK solo andaría en la red de quien lo generó.
+- Las direcciones y claves viven **solo en `eas env`**, una vez por entorno
+  (`preview` y `production`), no en `eas.json` (ENG-232). `eas.json` solo dice
+  qué entorno usa cada perfil (`environment`) y fija `EXPO_PUBLIC_ENV`.
+  `app.config.ts` corta el build en EAS si falta `EXPO_PUBLIC_API_URL` o
+  `EXPO_PUBLIC_WEB_URL`.
 
-| Variable (entorno `preview` de EAS) | Valor                                                                                                 |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`               | `https://mediconnect-backend-smss.onrender.com`                                                       |
-| `EXPO_PUBLIC_ENV`                   | `production`                                                                                          |
-| `EXPO_PUBLIC_SENTRY_DSN`            | DSN del proyecto mobile en Sentry                                                                     |
-| `GOOGLE_SERVICES_JSON`              | `google-services.json` de Firebase, como variable secreta tipo archivo                                |
-| `SENTRY_ORG` / `SENTRY_PROJECT`     | Para subir los source maps                                                                            |
-| `SENTRY_AUTH_TOKEN`                 | Secreta                                                                                               |
-| `SENTRY_DISABLE_AUTO_UPLOAD`        | `true` si faltan `SENTRY_AUTH_TOKEN`/org/project (si no, el plugin puede fallar al subir source maps) |
+| Variable de `eas env` (`preview` y `production`)             | Valor                                                                  |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`                                        | `https://mediconnect-backend-smss.onrender.com`                        |
+| `EXPO_PUBLIC_WEB_URL`                                        | `https://mediconnect-web-bigz.onrender.com`                            |
+| `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Las del proyecto de Supabase (la anon key es pública: la protege RLS)  |
+| `EXPO_PUBLIC_SENTRY_DSN`                                     | DSN del proyecto mobile en Sentry                                      |
+| `GOOGLE_SERVICES_JSON`                                       | `google-services.json` de Firebase, como variable secreta tipo archivo |
+| `SENTRY_ORG` / `SENTRY_PROJECT`                              | Para subir los source maps                                             |
+| `SENTRY_AUTH_TOKEN`                                          | Secreta                                                                |
 
-`EXPO_PUBLIC_ENV=production` en el build de demo es intencional: el APK opera
-contra el backend y la base de producción, así que sus errores van al mismo
-entorno de Sentry que los de la web publicada.
+**`preview` y `production` apuntan al mismo backend**, a propósito: no hay
+staging, y el APK de demo se usa contra el sistema publicado. Lo que los
+separa es `EXPO_PUBLIC_ENV` (`preview` / `production`), que es el entorno de
+Sentry: los errores del APK de demo no se mezclan con los de un build de store.
+Si algún día hay staging, alcanza con cambiar las variables del entorno
+`preview` en `eas env`.
 
-`EXPO_PUBLIC_WEB_URL` puede faltar: usa la web publicada en Render. Sin
-`GOOGLE_SERVICES_JSON` el APK compila igual pero no recibe push (ENG-71). Para
-revisar lo cargado: `npx eas-cli env:list --environment preview`.
+La clave de FCM V1 (cuenta de servicio de Firebase, proyecto `mediconnect-78d20`)
+no es una variable: se sube una vez con `npx eas-cli credentials`. Sin ella o sin
+`GOOGLE_SERVICES_JSON` el APK compila igual pero no recibe push (ENG-71); los
+fallos de registro llegan a Sentry con el tag `push`. Para revisar lo cargado:
+`npx eas-cli env:list preview` (o `production`).
 
 Las secretas (`SENTRY_AUTH_TOKEN`, `GOOGLE_SERVICES_JSON`) se cargan con
 visibilidad `secret`, nunca `plain text` ni `sensitive`: después no se pueden
 volver a leer, ni siquiera con `env:list`.
 
 ```bash
-npx eas-cli env:create --environment preview --visibility secret --name SENTRY_AUTH_TOKEN --value <token>
-npx eas-cli env:create --environment preview --visibility secret --type file --name GOOGLE_SERVICES_JSON --value ./google-services.json
+npx eas-cli env:create --environment preview --environment production --visibility secret --name SENTRY_AUTH_TOKEN --value <token>
+npx eas-cli env:create --environment preview --environment production --visibility secret --type file --name GOOGLE_SERVICES_JSON --value ./google-services.json
 ```
 
 > **El APK habla con producción.** Usa el backend y la base reales: en la demo
@@ -128,6 +139,16 @@ npx eas-cli env:create --environment preview --visibility secret --type file --n
 > historia clínica ni documentos reales). El link de descarga se comparte solo
 > por el canal interno del equipo: cualquiera que lo tenga instala una app que
 > opera contra producción.
+
+### Ícono y splash (ENG-232)
+
+Salen del corazón de la marca (`logo-mark.png` de la web, 256 px), sin
+redibujarlo, en `assets/app/`: el ícono (fondo blanco), el adaptativo de
+Android (el corazón dentro de la zona segura) con su versión monocromática para
+los íconos temáticos, el ícono de las notificaciones (silueta blanca, como pide
+Android) y la imagen del splash. 256 px alcanzan: Android muestra el ícono a
+192 px como máximo. Si la marca consigue el original vectorial, se regeneran
+desde ahí.
 
 ### Generar
 

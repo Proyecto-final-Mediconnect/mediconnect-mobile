@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { __notifications } from '../../../test-stubs/expo-notifications';
+import { excepcionesCapturadas } from '../../../test-stubs/sentry-react-native';
 import { __secureStore } from '../../../test-stubs/expo-secure-store';
 import { CONVERSACION_GARCIA, GARCIA_CHAT } from '../../test/fixtures/chat';
 import { isViewingConversation } from '../../navigation/push-routing';
@@ -60,6 +61,7 @@ function contestarExplicacion(respuesta: 'Activar' | 'Ahora no') {
 
 afterEach(() => {
   __notifications.reset();
+  excepcionesCapturadas.length = 0;
   vi.restoreAllMocks();
 });
 
@@ -237,5 +239,60 @@ describe('qué avisos se entienden y cuándo se muestran', () => {
     });
     // Sin navegador montado no está en ningún chat: se muestra.
     expect(decidir.shouldShowBanner).toBe(true);
+  });
+});
+
+describe('Notificaciones listas para producción (ENG-232)', () => {
+  /** Abre Mi perfil y espera la fila de los avisos. */
+  async function abrirPerfil(): Promise<void> {
+    fireEvent.click(screen.getByRole('tab', { name: 'Perfil' }));
+    await screen.findByText('Avisos en este celular');
+  }
+
+  it('si el registro falla, llega a Sentry solo con la etapa', async () => {
+    contestarExplicacion('Activar');
+    server.use(http.post(`${API_URL}/push-tokens`, () => HttpResponse.error()));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await renderApp();
+
+    await waitFor(() => expect(excepcionesCapturadas).toHaveLength(1));
+    expect(excepcionesCapturadas[0]?.context).toEqual({
+      level: 'warning',
+      tags: { push: 'registro' },
+    });
+  });
+
+  it('después de "Ahora no", Mi perfil deja activarlos sin volver a explicar', async () => {
+    const explicacion = contestarExplicacion('Ahora no');
+    const backend = backendDeTokens();
+
+    await renderApp();
+    await waitFor(() => expect(explicacion).toHaveBeenCalledTimes(1));
+    await abrirPerfil();
+    expect(screen.getByText(/^Desactivadas/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Activar avisos' }));
+
+    await waitFor(() => expect(backend.registrados).toHaveLength(1));
+    expect(await screen.findByText(/^Activadas/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Activar avisos' })).toBeNull();
+    expect(explicacion).toHaveBeenCalledTimes(1);
+  });
+
+  it('bloqueados en el sistema, el botón abre los ajustes del celular', async () => {
+    __notifications.state.status = 'denied';
+    __notifications.state.canAskAgain = false;
+    const ajustes = vi.fn(async () => {});
+    Object.assign(Linking, { openSettings: ajustes });
+
+    await renderApp();
+    await abrirPerfil();
+    expect(screen.getByText('Bloqueadas en los ajustes del celular.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir ajustes del celular' }));
+
+    await waitFor(() => expect(ajustes).toHaveBeenCalledTimes(1));
+    expect(__notifications.state.requested).toBe(0);
   });
 });
