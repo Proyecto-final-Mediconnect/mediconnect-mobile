@@ -120,24 +120,44 @@ function Conversation({
   const marcarLeido = useMarkConversationRead(conversationId, myId);
   const [subida, setSubida] = useState<Subida | null>(null);
   const { mutate: mandarArchivo } = enviarArchivo;
+  // Un doble toque en "Reintentar" llega antes de que la burbuja se vuelva a
+  // dibujar: sin esta marca el archivo se subiría dos veces.
+  const subiendo = useRef(false);
 
   const subir = useCallback(
     (file: PickedFile, contenido?: string): void => {
+      if (subiendo.current) return;
+      subiendo.current = true;
       setSubida({ file, contenido, estado: 'enviando' });
+      // La copia del caché la borra `useSendAttachment` al confirmarse el envío.
       mandarArchivo(
         { file, contenido },
         {
           onSuccess: () => {
+            subiendo.current = false;
             notifyMessage();
-            // La copia del caché no está cifrada: confirmado el envío, se borra.
-            discardPickedFile(file.uri);
             setSubida(null);
           },
-          onError: (err) => setSubida({ file, contenido, estado: 'error', motivo: err.message }),
+          onError: (err) => {
+            subiendo.current = false;
+            setSubida({ file, contenido, estado: 'error', motivo: err.message });
+          },
         },
       );
     },
     [mandarArchivo, notifyMessage],
+  );
+
+  // Al salir del chat, un envío que falló ya no se puede reintentar: se borra su
+  // copia. Si todavía estaba subiendo, la borra `useSendAttachment` al terminar.
+  const subidaActual = useRef(subida);
+  subidaActual.current = subida;
+  useEffect(
+    () => () => {
+      const pendiente = subidaActual.current;
+      if (pendiente?.estado === 'error') discardPickedFile(pendiente.file.uri);
+    },
+    [],
   );
 
   // Cuando hay algo de la otra persona sin leer —al abrir, o porque llegó con la
@@ -196,9 +216,12 @@ function Conversation({
       onReintentar={() => {
         if (subida) subir(subida.file, subida.contenido);
       }}
-      onDescartar={() => {
-        if (subida) discardPickedFile(subida.file.uri);
+      onDescartar={(devolverTexto) => {
+        if (!subida || subiendo.current) return;
+        discardPickedFile(subida.file.uri);
         setSubida(null);
+        // Se descarta el archivo, no lo que escribió: el comentario vuelve al campo.
+        if (subida.contenido) devolverTexto(subida.contenido);
       }}
       onEnviar={(texto, limpiar) => {
         enviar.mutate(texto, {
@@ -294,7 +317,8 @@ interface ChatProps {
   /** El archivo que se está mandando o que falló (ENG-250). */
   subida?: Subida | null;
   onReintentar?: () => void;
-  onDescartar?: () => void;
+  /** Descarta el archivo que falló. `devolverTexto` pone su comentario de nuevo en el campo. */
+  onDescartar?: (devolverTexto: (texto: string) => void) => void;
 }
 
 /** La lista de mensajes y el campo para escribir, sin saber si la conversación ya existe. */
@@ -320,18 +344,40 @@ function Chat({
   useTypingAnnouncement(escribiendo);
   const [texto, setTexto] = useState('');
   const [archivo, setArchivo] = useState<PickedFile | null>(null);
+  // El elegido, al momento: para borrar su copia al reemplazarlo o al salir.
+  const archivoActual = useRef<PickedFile | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
   const [problemaArchivo, setProblemaArchivo] = useState<string | null>(null);
   const limpio = texto.trim();
   const puedeEnviar =
     (limpio.length > 0 || archivo !== null) && limpio.length <= MESSAGE_MAX_LENGTH && !enviando;
 
+  /**
+   * Cambia el archivo del compositor. `descartar`: el que había no se va a
+   * mandar (lo quitó, lo reemplazó), así que se borra su copia del caché. Al
+   * mandarlo no: pasa a la burbuja de la subida.
+   */
+  const ponerArchivo = useCallback((file: PickedFile | null, descartar: boolean): void => {
+    const anterior = archivoActual.current;
+    if (descartar && anterior && anterior.uri !== file?.uri) discardPickedFile(anterior.uri);
+    archivoActual.current = file;
+    setArchivo(file);
+  }, []);
+
+  // Si sale del chat con un archivo elegido sin mandar, su copia no queda en el caché.
+  useEffect(
+    () => () => {
+      if (archivoActual.current) discardPickedFile(archivoActual.current.uri);
+    },
+    [],
+  );
+
   const mandar = (): void => {
     if (!puedeEnviar) return;
     if (archivo && onAdjuntar) {
       onAdjuntar(archivo, limpio, () => {
         setTexto('');
-        setArchivo(null);
+        ponerArchivo(null, false);
       });
     } else {
       onEnviar(limpio, () => setTexto(''));
@@ -342,13 +388,21 @@ function Chat({
     setEligiendo(false);
     setProblemaArchivo(null);
     const resultado = await pickFile(source);
-    if (resultado.status === 'picked') setArchivo(resultado.file);
+    if (resultado.status === 'picked') ponerArchivo(resultado.file, true);
     else if (resultado.status !== 'canceled') setProblemaArchivo(resultado.message);
   }
 
   const aviso = problemaArchivo ?? error;
   const pendiente = subida ? (
-    <BurbujaSubida subida={subida} onReintentar={onReintentar} onDescartar={onDescartar} />
+    <BurbujaSubida
+      subida={subida}
+      onReintentar={onReintentar}
+      onDescartar={() =>
+        onDescartar?.((comentario) =>
+          setTexto((actual) => (actual.trim() ? `${comentario}\n${actual}` : comentario)),
+        )
+      }
+    />
   ) : null;
 
   return (
@@ -425,7 +479,7 @@ function Chat({
               accessibilityLabel={`Quitar ${archivo.name}`}
               hitSlop={spacing.sm}
               disabled={enviando}
-              onPress={() => setArchivo(null)}
+              onPress={() => ponerArchivo(null, true)}
             >
               <Ionicons name="close" size={18} color={colors.muted} />
             </Pressable>
