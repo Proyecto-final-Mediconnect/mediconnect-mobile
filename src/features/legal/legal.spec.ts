@@ -15,7 +15,7 @@ describe('LEGAL_URL', () => {
     expect(await legalUrlCon('http://localhost:5173')).toBe('http://localhost:5173/legales');
   });
 
-  it('con la variable vacía, como viene en .env.example, usa la web publicada', async () => {
-    expect(await legalUrlCon('')).toBe('https://mediconnect-web-bigz.onrender.com/legales');
+  it('sin la variable no inventa un dominio (ENG-232)', async () => {
+    expect(await legalUrlCon('')).toBe('/legales');
   });
 });

@@ -30,7 +30,7 @@ razonamiento completo está en el ADR—:
 ```
 navigation/
 ├── RootNavigator.tsx     navegador raíz (stack): las tabs y, encima, la historia clínica
-├── PatientTabs.tsx       tabs del paciente: Inicio, Turnos, MediPass y Perfil
+├── PatientTabs.tsx       tabs del paciente: Inicio, Turnos, MediPass, Reservar y Perfil
 ├── TabBar.tsx            la barra de tabs, dibujada a mano según el canvas
 └── types.ts              RootStackParamList y PatientTabParamList, a mano
 ```

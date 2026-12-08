@@ -5,13 +5,19 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/app/icon.png",
     "scheme": "mediconnect",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ar.mediconnect.app"
     },
     "android": {
-      "package": "ar.mediconnect.app"
+      "package": "ar.mediconnect.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/app/adaptive-icon.png",
+        "monochromeImage": "./assets/app/monochrome-icon.png",
+        "backgroundColor": "#ffffff"
+      }
     },
     "web": {
       "bundler": "metro"
@@ -37,6 +43,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/app/notification-icon.png",
           "color": "#0e7c7b"
         }
       ],
@@ -46,6 +53,15 @@
           "cameraPermission": "MediConnect usa la cámara para sacar fotos de tus estudios y documentos médicos.",
           "photosPermission": "MediConnect abre tus fotos para que elijas un estudio y lo sumes a tus documentos.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/app/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
         }
       ],
       "@sentry/react-native"
