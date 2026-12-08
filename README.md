@@ -44,7 +44,7 @@ cp .env.example .env   # completar con los valores del entorno local
 | Variable                                                     | Descripción                                                                                                           |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | `EXPO_PUBLIC_API_URL`                                        | URL base de la API REST del backend.                                                                                  |
-| `EXPO_PUBLIC_WEB_URL`                                        | URL de la web: textos legales, recuperar contraseña y la ficha del MediPass. Sin valor por defecto (ENG-232).         |
+| `EXPO_PUBLIC_WEB_URL`                                        | URL de la web: legales, recuperar contraseña, MediPass. Vacía en desarrollo: la web local (`<IP de Metro>:5173`).     |
 | `EXPO_PUBLIC_ENV`                                            | Entorno lógico: `development` \| `preview` \| `production`. En EAS lo fija `eas.json` según el perfil.                |
 | `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Realtime del chat (mensajes en vivo, "escribiendo…", "Leído"). Sin ellas el chat sigue andando con consulta cada 4 s. |
 | `EXPO_TOKEN`                                                 | Token de Expo para EAS Build en CI (solo CI, no se expone al cliente).                                                |
@@ -100,7 +100,8 @@ interno, sin cuenta de desarrollador ni revisión de la store.
   (`preview` y `production`), no en `eas.json` (ENG-232). `eas.json` solo dice
   qué entorno usa cada perfil (`environment`) y fija `EXPO_PUBLIC_ENV`.
   `app.config.ts` corta el build en EAS si falta `EXPO_PUBLIC_API_URL` o
-  `EXPO_PUBLIC_WEB_URL`.
+  `EXPO_PUBLIC_WEB_URL`, salvo en el perfil `development`: el dev client toma
+  el JS (y las variables) de Metro, con el `.env` local.
 
 | Variable de `eas env` (`preview` y `production`)             | Valor                                                                  |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------- |

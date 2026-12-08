@@ -151,14 +151,22 @@ function reportarFallo(etapa: 'registro' | 'baja', err: unknown): void {
   Sentry.captureException(err, { level: 'warning', tags: { push: etapa } });
 }
 
+/** El registro en curso, si hay: dos pedidos a la vez (el inicio y la vuelta a la app) mandan uno solo. */
+let registroEnCurso: Promise<void> | null = null;
+
 /** Registra el token de este celular en el backend. Tira si algo falla. */
-async function registrarToken(): Promise<void> {
-  const token = await deviceToken();
-  await apiRequest<void>('/push-tokens', {
-    method: 'POST',
-    body: { token, platform: Platform.OS === 'ios' ? 'ios' : 'android' },
-    fallbackMessage: 'No pudimos activar los avisos.',
+function registrarToken(): Promise<void> {
+  registroEnCurso ??= (async () => {
+    const token = await deviceToken();
+    await apiRequest<void>('/push-tokens', {
+      method: 'POST',
+      body: { token, platform: Platform.OS === 'ios' ? 'ios' : 'android' },
+      fallbackMessage: 'No pudimos activar los avisos.',
+    });
+  })().finally(() => {
+    registroEnCurso = null;
   });
+  return registroEnCurso;
 }
 
 /**
@@ -190,6 +198,28 @@ export async function registerForPush(): Promise<void> {
     await registrarToken();
   } catch (err) {
     // Emulador sin Google Play, sin credenciales de FCM en EAS, sin red…
+    reportarFallo('registro', err);
+  }
+}
+
+/** Si este celular tiene concedido el permiso de los avisos. **Nunca tira**: sin push, `false`. */
+export async function pushGranted(): Promise<boolean> {
+  try {
+    return (await Notifications.getPermissionsAsync()).status === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Registra el token sin preguntar nada, con el permiso ya concedido: para
+ * cuando el paciente activó los avisos desde los ajustes del celular (ENG-232).
+ * **Nunca tira**, como `registerForPush`.
+ */
+export async function registerGrantedPush(): Promise<void> {
+  try {
+    await registrarToken();
+  } catch (err) {
     reportarFallo('registro', err);
   }
 }
