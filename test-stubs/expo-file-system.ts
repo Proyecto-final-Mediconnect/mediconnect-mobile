@@ -26,6 +26,11 @@ export class File {
   delete(): void {
     __disco.borrados.push(this.uri);
   }
+
+  /** El contenido: en los tests, la uri como texto, para ver qué archivo se leyó. */
+  async bytes(): Promise<Uint8Array> {
+    return new TextEncoder().encode(this.uri);
+  }
 }
 
 export const Paths = { cache: { uri: 'file:///cache/' } };
