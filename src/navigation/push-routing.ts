@@ -1,11 +1,14 @@
 import { createNavigationContainerRef } from '@react-navigation/native';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 
 import {
   messagePushData,
+  pushGranted,
   pushTarget,
   registerForPush,
+  registerGrantedPush,
   type MessagePushData,
   type PushTarget,
 } from '../infrastructure/notifications/push';
@@ -106,6 +109,30 @@ export function usePushNotifications(
 
   useEffect(() => {
     if (signedIn) void registerForPush();
+  }, [signedIn]);
+
+  // ENG-232: si el paciente activa los avisos desde los ajustes del celular (el
+  // "Abrir ajustes del celular" de Mi perfil, o por su cuenta), la app no se
+  // entera sola. Al volver a primer plano se relee el permiso y, si pasó a
+  // concedido, se registra el token.
+  useEffect(() => {
+    if (!signedIn) return;
+    let vigente = true;
+    let concedido: boolean | null = null;
+    const revisar = async (): Promise<void> => {
+      const ahora = await pushGranted();
+      if (!vigente) return;
+      if (concedido === false && ahora) void registerGrantedPush();
+      concedido = ahora;
+    };
+    void revisar();
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') void revisar();
+    });
+    return () => {
+      vigente = false;
+      sub.remove();
+    };
   }, [signedIn]);
 
   useEffect(() => {

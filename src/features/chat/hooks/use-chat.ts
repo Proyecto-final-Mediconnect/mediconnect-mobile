@@ -27,6 +27,7 @@ import {
   type ChatSignals,
   type RealtimeStatus,
 } from '../lib/realtime';
+import { discardPickedFile } from '../../patient-documents/lib/pick-file';
 import type { PickedFile } from '../../patient-documents/types';
 import type { ChatMessage, MessagesPage } from '../types';
 
@@ -377,15 +378,34 @@ export function useSendMessage(conversationId: string) {
   });
 }
 
-/** Manda una foto o un PDF con un texto opcional (ENG-102). */
+/**
+ * Manda una foto o un PDF con un texto opcional (ENG-102).
+ *
+ * La copia del archivo en el caché del celular no está cifrada y son datos
+ * médicos: se borra acá y no en la pantalla, porque estos callbacks corren
+ * aunque el paciente haya salido del chat a mitad de la subida. Enviado, se
+ * borra siempre; si falla, solo con la pantalla cerrada: abierta, el archivo
+ * queda para "Reintentar" y lo borra "Descartar".
+ */
 export function useSendAttachment(conversationId: string) {
   const queryClient = useQueryClient();
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
+  }, []);
   return useMutation({
     mutationFn: ({ file, contenido }: { file: PickedFile; contenido?: string }) =>
       sendAttachment(conversationId, file, contenido),
-    onSuccess: (message) => {
+    onSuccess: (message, { file }) => {
+      discardPickedFile(file.uri);
       addToCache(queryClient, conversationId, [message]);
       invalidateInboxSoon(queryClient);
+    },
+    onError: (_err, { file }) => {
+      if (!montado.current) discardPickedFile(file.uri);
     },
   });
 }

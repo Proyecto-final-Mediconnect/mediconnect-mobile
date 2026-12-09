@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { POLL_INTERVAL_MS } from '../features/chat/hooks/use-chat';
 import { CONVERSACION_GARCIA, chatDemo } from '../test/fixtures/chat';
 import { __documentos } from '../../test-stubs/expo-document-picker';
+import { __disco } from '../../test-stubs/expo-file-system';
 import { __abiertas } from '../../test-stubs/expo-web-browser';
 import { __fotos } from '../../test-stubs/expo-image-picker';
 import { API_URL } from '../test/msw-server';
@@ -382,5 +383,164 @@ describe('Estado del archivo al mandarlo (ENG-250)', () => {
     expect(screen.queryByText('Resonancia.pdf')).toBeNull();
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
     expect(subidas).toBe(0);
+  });
+});
+
+describe('La copia del archivo en el caché del celular (ENG-250)', () => {
+  const PDF = 'file:///cache/DocumentPicker/Hemograma_marzo.pdf';
+  const FOTO = 'file:///cache/ImagePicker/estudio.jpg';
+
+  /** Abre el chat con García con `handlers` extra. */
+  async function abrirChat(...handlers: Parameters<typeof renderApp>): Promise<void> {
+    await renderApp(...handlers);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mensajes' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Conversación con Ana García/ }));
+    await screen.findByText('Los vi, está todo bien.');
+  }
+
+  async function elegir(origen: 'Elegir un PDF' | 'Elegir de la galería'): Promise<void> {
+    fireEvent.click(screen.getByRole('button', { name: 'Adjuntar una foto o un PDF' }));
+    fireEvent.click(await screen.findByRole('button', { name: origen }));
+  }
+
+  /** Un backend que contesta la subida recién cuando el test lo suelta. */
+  function subidaEnEspera(ok: boolean) {
+    let soltar: () => void = () => {};
+    const respuesta = new Promise<void>((r) => (soltar = r));
+    const handler = http.post(`${API_URL}/conversations/:id/attachments`, async ({ params }) => {
+      await respuesta;
+      if (!ok) return HttpResponse.error();
+      return HttpResponse.json(
+        chatDemo.enviarArchivo(String(params.id), { tipo: 'application/pdf', tamano: 245_000 }, ''),
+        { status: 201 },
+      );
+    });
+    return { handler, soltar: () => act(() => soltar()) };
+  }
+
+  it('enviado el archivo, borra su copia', async () => {
+    const subida = subidaEnEspera(true);
+    await abrirChat(subida.handler);
+    await elegir('Elegir un PDF');
+    await screen.findByText('Hemograma_marzo.pdf');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await screen.findByLabelText('Enviando Hemograma_marzo.pdf');
+    expect(__disco.borrados).not.toContain(PDF);
+    subida.soltar();
+
+    await screen.findByRole('button', { name: 'Abrir pdf (239 KB)' });
+    expect(__disco.borrados).toEqual([PDF]);
+  });
+
+  it.each([
+    ['termina bien', true],
+    ['falla', false],
+  ])('si sale del chat a mitad de la subida y la subida %s, borra la copia', async (_, ok) => {
+    const subida = subidaEnEspera(ok);
+    await abrirChat(subida.handler);
+    await elegir('Elegir un PDF');
+    await screen.findByText('Hemograma_marzo.pdf');
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await screen.findByLabelText('Enviando Hemograma_marzo.pdf');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    await screen.findByRole('heading', { name: 'Mensajes' });
+    expect(__disco.borrados).not.toContain(PDF);
+    subida.soltar();
+
+    await waitFor(() => expect(__disco.borrados).toEqual([PDF]));
+  });
+
+  it('si sale del chat con un envío que falló, borra la copia', async () => {
+    await abrirChat(
+      http.post(`${API_URL}/conversations/:id/attachments`, () => HttpResponse.error()),
+    );
+    await elegir('Elegir un PDF');
+    await screen.findByText('Hemograma_marzo.pdf');
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await screen.findByLabelText('No se pudo enviar Hemograma_marzo.pdf');
+    // Mientras se puede reintentar, el archivo sigue ahí.
+    expect(__disco.borrados).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+
+    await waitFor(() => expect(__disco.borrados).toEqual([PDF]));
+  });
+
+  it('quitar o reemplazar el archivo elegido borra su copia', async () => {
+    await abrirChat();
+    await elegir('Elegir un PDF');
+    await screen.findByText('Hemograma_marzo.pdf');
+
+    await elegir('Elegir de la galería');
+    await screen.findByRole('button', { name: /^Quitar foto/ });
+    expect(screen.queryByText('Hemograma_marzo.pdf')).toBeNull();
+    expect(__disco.borrados).toEqual([PDF]);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Quitar foto/ }));
+
+    expect(__disco.borrados).toEqual([PDF, FOTO]);
+  });
+
+  it('si sale del chat con un archivo elegido sin mandar, borra su copia', async () => {
+    await abrirChat();
+    await elegir('Elegir un PDF');
+    await screen.findByText('Hemograma_marzo.pdf');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+
+    await waitFor(() => expect(__disco.borrados).toEqual([PDF]));
+  });
+
+  it('descartar un envío que falló borra la copia y devuelve el comentario al campo', async () => {
+    await abrirChat(
+      http.post(`${API_URL}/conversations/:id/attachments`, () => HttpResponse.error()),
+    );
+    await elegir('Elegir un PDF');
+    await screen.findByText('Hemograma_marzo.pdf');
+    fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'El hemograma' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await screen.findByLabelText('No se pudo enviar Hemograma_marzo.pdf');
+    expect(screen.getByLabelText('Mensaje')).toHaveValue('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+
+    expect(screen.queryByLabelText('No se pudo enviar Hemograma_marzo.pdf')).toBeNull();
+    expect(screen.getByLabelText('Mensaje')).toHaveValue('El hemograma');
+    expect(__disco.borrados).toEqual([PDF]);
+  });
+
+  it('un doble toque en "Reintentar" sube el archivo una sola vez', async () => {
+    let intentos = 0;
+    await abrirChat(
+      http.post(`${API_URL}/conversations/:id/attachments`, ({ params }) => {
+        intentos++;
+        if (intentos === 1) return HttpResponse.error();
+        return HttpResponse.json(
+          chatDemo.enviarArchivo(
+            String(params.id),
+            { tipo: 'application/pdf', tamano: 245_000 },
+            '',
+          ),
+          { status: 201 },
+        );
+      }),
+    );
+    await elegir('Elegir un PDF');
+    await screen.findByText('Hemograma_marzo.pdf');
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await screen.findByLabelText('No se pudo enviar Hemograma_marzo.pdf');
+
+    // Los dos toques antes de que React vuelva a dibujar, como en el celular.
+    const reintentar = screen.getByRole('button', { name: 'Reintentar' });
+    act(() => {
+      reintentar.click();
+      reintentar.click();
+    });
+
+    await screen.findByRole('button', { name: 'Abrir pdf (239 KB)' });
+    expect(intentos).toBe(2);
+    expect(__disco.borrados).toEqual([PDF]);
   });
 });

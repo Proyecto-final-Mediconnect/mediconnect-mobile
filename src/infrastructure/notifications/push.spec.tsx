@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Alert, Linking } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { __notifications } from '../../../test-stubs/expo-notifications';
 import { excepcionesCapturadas } from '../../../test-stubs/sentry-react-native';
@@ -56,6 +56,31 @@ async function cerrarSesion(): Promise<void> {
 function contestarExplicacion(respuesta: 'Activar' | 'Ahora no') {
   return vi.spyOn(Alert, 'alert').mockImplementation((_t, _m, botones) => {
     botones?.find((b) => b.text === respuesta)?.onPress?.();
+  });
+}
+
+/**
+ * Espía `Linking.openSettings`. React Native Web no lo trae: se agrega solo
+ * para el test y se saca al terminar, así el `Linking` que comparten los demás
+ * tests queda como estaba.
+ */
+function espiarAjustes() {
+  const linking = Linking as { openSettings?: () => Promise<void> };
+  const tenia = 'openSettings' in linking;
+  linking.openSettings ??= async () => {};
+  const espia = vi.spyOn(Linking, 'openSettings').mockResolvedValue();
+  onTestFinished(() => {
+    espia.mockRestore();
+    if (!tenia) delete linking.openSettings;
+  });
+  return espia;
+}
+
+/** Vuelve a la app: React Native Web arma `AppState` con la visibilidad de la página. */
+async function volverALaApp(): Promise<void> {
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 0));
   });
 }
 
@@ -283,8 +308,7 @@ describe('Notificaciones listas para producción (ENG-232)', () => {
   it('bloqueados en el sistema, el botón abre los ajustes del celular', async () => {
     __notifications.state.status = 'denied';
     __notifications.state.canAskAgain = false;
-    const ajustes = vi.fn(async () => {});
-    Object.assign(Linking, { openSettings: ajustes });
+    const ajustes = espiarAjustes();
 
     await renderApp();
     await abrirPerfil();
@@ -293,6 +317,30 @@ describe('Notificaciones listas para producción (ENG-232)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abrir ajustes del celular' }));
 
     await waitFor(() => expect(ajustes).toHaveBeenCalledTimes(1));
+    expect(__notifications.state.requested).toBe(0);
+  });
+
+  it('si los activa en los ajustes del celular, al volver a la app registra el token', async () => {
+    __notifications.state.status = 'denied';
+    __notifications.state.canAskAgain = false;
+    const ajustes = espiarAjustes();
+    const backend = backendDeTokens();
+
+    await renderApp();
+    await abrirPerfil();
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir ajustes del celular' }));
+    await waitFor(() => expect(ajustes).toHaveBeenCalledTimes(1));
+
+    // Vuelve sin cambiar nada: no hay qué registrar.
+    await volverALaApp();
+    expect(backend.registrados).toHaveLength(0);
+
+    // Los activa y vuelve.
+    __notifications.state.status = 'granted';
+    await volverALaApp();
+
+    await waitFor(() => expect(backend.registrados).toHaveLength(1));
+    expect(await screen.findByText(/^Activadas/)).toBeInTheDocument();
     expect(__notifications.state.requested).toBe(0);
   });
 });

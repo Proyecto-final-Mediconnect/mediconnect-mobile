@@ -25,6 +25,10 @@ const REQUERIDAS_EN_EAS = ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_WEB_URL'] as cons
 
 function exigirVariablesDeEas(): void {
   if (process.env.EAS_BUILD !== 'true') return;
+  // El perfil `development` arma el dev client, que no lleva el JS adentro: lo
+  // sirve Metro con el `.env` de la computadora. El entorno `development` de
+  // `eas env` no tiene estas variables, y exigirlas solo cortaría ese build.
+  if (process.env.EAS_BUILD_PROFILE === 'development') return;
   const faltan = REQUERIDAS_EN_EAS.filter((k) => !process.env[k]);
   if (faltan.length > 0) {
     throw new Error(
