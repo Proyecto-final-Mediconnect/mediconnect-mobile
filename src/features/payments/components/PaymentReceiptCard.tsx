@@ -4,6 +4,8 @@ import { formatPrice } from '../../appointments/lib/appointments';
 import { cuando } from '../../appointments/lib/timeline';
 import { Chip } from '../../../shared/ui/Chip';
 import { colors, fonts, fontSize, radius, spacing } from '../../../shared/ui/theme';
+import { usePublicConfig } from '../../../shared/config/public-config';
+import { chargeLines } from '../lib/charges';
 import { paymentMethodLabel } from '../lib/receipt';
 import type { PaymentReceipt } from '../types';
 
@@ -22,6 +24,7 @@ export function PaymentReceiptCard({
   titulo?: string;
 }): React.JSX.Element {
   const fecha = cuando(confirmedAt);
+  const commission = usePublicConfig()?.commission;
 
   return (
     <View accessibilityLabel="Comprobante del pago" style={styles.card}>
@@ -29,9 +32,14 @@ export function PaymentReceiptCard({
         <Text style={styles.titulo}>{titulo}</Text>
         <Chip label="Acreditado" tone="ok" />
       </View>
-      <Fila rotulo="Importe">
-        <Text style={styles.monto}>{formatPrice(receipt.amount)}</Text>
-      </Fila>
+      {/* ENG-212: el mismo desglose que en el pago y en la web. */}
+      {chargeLines(receipt.amount, 'Consulta', commission, 'Total pagado').map((linea) => (
+        <Fila key={linea.label} rotulo={linea.label}>
+          <Text style={linea.isTotal ? styles.monto : styles.valor}>
+            {linea.display ?? formatPrice(linea.amount)}
+          </Text>
+        </Fila>
+      ))}
       <Fila rotulo="Medio">
         <Text style={styles.valor}>{paymentMethodLabel(receipt.method)}</Text>
       </Fila>

@@ -107,6 +107,10 @@ describe('Pagar el turno desde la app (ENG-168)', () => {
     const comprobante = within(screen.getByLabelText('Comprobante del pago'));
     expect(comprobante.getByText('Dinero en cuenta de MercadoPago')).toBeVisible();
     expect(comprobante.getByText('N.º de operación de MercadoPago: 189539998660')).toBeVisible();
+    // ENG-212: la comisión la paga el profesional; el paciente no tiene cargo.
+    expect(comprobante.getByText('Cargo de servicio')).toBeVisible();
+    expect(comprobante.getByText('Sin cargo')).toBeVisible();
+    expect(comprobante.getByText('Total pagado')).toBeVisible();
     expect(screen.getByText('QUÉ SIGUE')).toBeVisible();
   });
 
