@@ -107,7 +107,7 @@ function Acceso({ acceso }: { acceso: MediPassHistoryEntry }): React.JSX.Element
       <Text style={styles.contexto}>
         {/* Declarada por quien escaneó, no verificada (como en la web). */}
         {acceso.consultante.matricula
-          ? `Matrícula ${acceso.consultante.matricula} (declarada)`
+          ? `Matrícula ${acceso.consultante.matricula} (${acceso.consultante.verificada ? 'verificada' : 'declarada'})`
           : 'No dio matrícula'}
         {' · '}
         {cuandoAcceso(acceso.inicio)}
