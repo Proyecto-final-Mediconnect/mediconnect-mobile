@@ -5,7 +5,29 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-11
+
+### Added
+
+- Crear la cuenta de paciente y completar los datos personales desde la app
+  (ENG-235, ENG-236).
+- Pagos: confirmación con comprobante y desglose del cargo de servicio
+  (ENG-199, ENG-212).
+- Turnos: reprogramar, resolver un turno que canceló el profesional (otro horario
+  o reembolso total) y ver si hubo ausencia o falla técnica (ENG-203, ENG-204,
+  ENG-237).
+- Avisos: campanita en la app y push que abren el turno (ENG-208).
+- Chat en tiempo real, con "escribiendo", "Leído" y adjuntos (ENG-250).
+- MediPass: quién abrió el pase y pantalla centrada en el código y lo urgente.
+- Resumen de salud del paciente en el inicio y como documento IPS (ENG-198,
+  ENG-246).
+- Navegación renovada, con el MediPass al centro de la barra.
+
+### Changed
+
+- Las reglas de negocio las informa el backend (ENG-229).
+- Las reseñas se publican sin moderación.
+- Build preparada para producción (ENG-232).
 
 ## [1.0.0] - 2026-11-13
 
