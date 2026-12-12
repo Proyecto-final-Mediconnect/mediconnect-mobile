@@ -27,8 +27,10 @@ export interface MediPassAccess {
   id: string;
   /** El nombre que dio quien escaneó el código. */
   consultante: string;
-  /** La matrícula, si la dio: es opcional (ENG-139). */
+  /** Obligatoria desde ENG-139; los accesos viejos pueden no tenerla. */
   matricula: string | null;
+  /** Entró con su cuenta de profesional validado (ENG-139). */
+  verificada?: boolean;
   /** ISO-8601. */
   desde: string;
   /** ISO-8601: cuándo se corta sola (ENG-104). */
@@ -86,7 +88,7 @@ export type MediPassHistoryStatus = 'ACTIVO' | 'VENCIDO' | 'REVOCADO';
 /** Un acceso de un consultante al MediPass, con lo que miró (`GET /medipass/me/historial`). */
 export interface MediPassHistoryEntry {
   sesionId: string;
-  consultante: { nombre: string | null; matricula: string | null };
+  consultante: { nombre: string | null; matricula: string | null; verificada?: boolean };
   /** Opcional por compatibilidad con un backend anterior a ENG-176. */
   origen?: 'CODIGO' | 'TARJETA';
   /** ISO-8601. */

@@ -48,7 +48,9 @@ export function AccessList({ accesses, now, onRevoke }: AccessListProps): React.
               <Text style={styles.quien}>{acceso.consultante}</Text>
               <Text style={styles.contexto}>
                 {acceso.origen === 'TARJETA' ? 'Entró con tu tarjeta' : 'Entró con tu código'}
-                {acceso.matricula ? ` · Matrícula ${acceso.matricula}` : ''}
+                {acceso.matricula
+                  ? ` · Matrícula ${acceso.matricula} (${acceso.verificada ? 'verificada' : 'declarada'})`
+                  : ''}
               </Text>
               <Text style={styles.vence}>Se corta sola en {cuentaRegresiva(resta)}</Text>
             </View>
