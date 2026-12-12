@@ -4,7 +4,7 @@ import { reprogramHeadline, showsReason } from '../features/appointments/lib/rep
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import {
   useCancelAppointment,
@@ -23,6 +23,7 @@ import {
   statusLabel,
   statusTone,
 } from '../features/appointments/lib/appointments';
+import { googleCalendarUrl } from '../features/appointments/lib/google-calendar';
 import { joinStateOf } from '../features/appointments/lib/join-window';
 import {
   appointmentTimeline,
@@ -180,6 +181,19 @@ export function AppointmentDetailScreen(): React.JSX.Element {
         ) : null}
 
         {puedeProbar ? <DeviceCheckButton /> : null}
+
+        {turno.status === 'CONFIRMADO' && new Date(turno.scheduledAt) > ahora ? (
+          <Button
+            label="Agregar al calendario"
+            variant="secondary"
+            onPress={() =>
+              void Linking.openURL(googleCalendarUrl(turno, professionalName(turno))).catch(
+                () => undefined,
+              )
+            }
+            fullWidth
+          />
+        ) : null}
       </View>
 
       {eligiendo ? (
