@@ -7,6 +7,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- "Marcar todas como leídas" en el desplegable de avisos (ENG-264).
+
 ## [1.0.0] - 2026-11-13
 
 Primera versión numerada: es la que se distribuye como APK para la demo y la

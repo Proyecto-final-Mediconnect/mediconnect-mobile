@@ -17,3 +17,11 @@ export function markNotificationRead(id: string): Promise<void> {
     fallbackMessage: 'No pudimos marcar el aviso como leído.',
   });
 }
+
+/** `POST /notifications/me/read-all` (ENG-264): marca todos los avisos propios como leídos. */
+export function markAllNotificationsRead(): Promise<{ marked: number }> {
+  return apiRequest<{ marked: number }>('/notifications/me/read-all', {
+    method: 'POST',
+    fallbackMessage: 'No pudimos marcar los avisos como leídos.',
+  });
+}

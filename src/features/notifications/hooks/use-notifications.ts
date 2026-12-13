@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
-import { fetchMyNotifications, markNotificationRead } from '../api';
+import { fetchMyNotifications, markAllNotificationsRead, markNotificationRead } from '../api';
 import type { InAppInbox } from '../types';
 
 export const NOTIFICATIONS_KEY = ['notifications', 'me'] as const;
@@ -50,6 +50,36 @@ export function useMarkNotificationRead() {
       return { previous };
     },
     onError: (_error, _id, context) => {
+      if (context?.previous) queryClient.setQueryData(NOTIFICATIONS_KEY, context.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+  });
+}
+
+/**
+ * "Marcar todas como leídas" (ENG-264). Optimista: el contador queda en 0 al
+ * tocar; si el pedido falla, vuelve a lo que había.
+ */
+export function useMarkAllNotificationsRead() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: markAllNotificationsRead,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: NOTIFICATIONS_KEY });
+      const previous = queryClient.getQueryData<InAppInbox>(NOTIFICATIONS_KEY);
+      if (previous) {
+        const ahora = new Date().toISOString();
+        queryClient.setQueryData<InAppInbox>(NOTIFICATIONS_KEY, {
+          unreadCount: 0,
+          notifications: previous.notifications.map((n) =>
+            n.readAt ? n : { ...n, readAt: ahora },
+          ),
+        });
+      }
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(NOTIFICATIONS_KEY, context.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),

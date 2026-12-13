@@ -159,6 +159,9 @@ export function servirDatosDelPaciente(): void {
     }),
     // Avisos de la campanita (ENG-69).
     http.get(`${API_URL}/notifications/me`, () => HttpResponse.json(avisosDemo.bandeja())),
+    http.post(`${API_URL}/notifications/me/read-all`, () =>
+      HttpResponse.json({ marked: avisosDemo.marcarTodos() }),
+    ),
     http.patch(`${API_URL}/notifications/:id/read`, ({ params }) => {
       avisosDemo.marcarLeido(String(params.id));
       return new HttpResponse(null, { status: 204 });
