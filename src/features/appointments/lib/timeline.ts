@@ -47,15 +47,23 @@ export function refundStep(appointment: Appointment): { title: string; tone: Ste
   switch (refund.status) {
     case 'PENDIENTE':
       return { title: `Pedimos la devolución${de}`, tone: 'current' };
-    case 'PROCESADO':
+    case 'PROCESADO': {
+      // ENG-261: si MercadoPago no pudo, MediConnect lo devolvió por transferencia.
+      const como = refund.returnedManually ? ' por transferencia' : '';
       return {
         title: conMonto
-          ? `Te devolvimos ${formatPrice(refund.amount)}`
-          : 'Te hicimos la devolución',
+          ? `Te devolvimos ${formatPrice(refund.amount)}${como}`
+          : `Te hicimos la devolución${como}`,
         tone: 'done',
       };
+    }
     case 'RECHAZADO':
-      return { title: `No se pudo hacer la devolución${de}`, tone: 'bad' };
+      // MercadoPago no la aceptó: el equipo la devuelve a mano (ENG-261). Sin
+      // monto: con uno acreditado y otro rechazado, el monto es lo acreditado.
+      return {
+        title: 'Te devolvemos la plata por transferencia: te escribimos para coordinarlo',
+        tone: 'current',
+      };
     default:
       // El estado viene del backend: uno nuevo no tiene que hacer desaparecer el
       // reembolso. Se avisa a Sentry solo con el estado, sin monto ni turno.
