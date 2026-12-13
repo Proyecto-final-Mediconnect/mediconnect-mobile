@@ -7,7 +7,11 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { colors, fonts, fontSize, spacing } from '../../../shared/ui/theme';
 import { CHAT_INBOX_KEY } from '../../chat/hooks/use-chat';
 import type { ConversationInbox } from '../../chat/types';
-import { useMarkNotificationRead, useMyNotifications } from '../hooks/use-notifications';
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useMyNotifications,
+} from '../hooks/use-notifications';
 import { badgeText, targetOf } from '../lib/notifications';
 import type { InAppNotification } from '../types';
 import { NotificationsPanel } from './NotificationsPanel';
@@ -27,6 +31,7 @@ export function NotificationsBell(): React.JSX.Element {
   const queryClient = useQueryClient();
   const bandeja = useMyNotifications();
   const marcarLeido = useMarkNotificationRead();
+  const marcarTodas = useMarkAllNotificationsRead();
   const { width } = useWindowDimensions();
   const { refetch } = bandeja;
   const boton = useRef<ComponentRef<typeof Pressable>>(null);
@@ -118,6 +123,8 @@ export function NotificationsBell(): React.JSX.Element {
         error={bandeja.isError && !bandeja.data ? bandeja.error.message : null}
         onRetry={() => void refetch()}
         onOpen={abrirAviso}
+        onMarkAllRead={() => marcarTodas.mutate()}
+        markingAll={marcarTodas.isPending}
         onDismiss={() => setAbierto(false)}
       />
     </>

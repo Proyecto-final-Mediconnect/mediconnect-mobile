@@ -50,6 +50,12 @@ export const avisosDemo = {
       a.id === id && a.readAt === null ? { ...a, readAt: new Date().toISOString() } : a,
     );
   },
+  marcarTodos(): number {
+    const ahora = new Date().toISOString();
+    const sinLeer = avisos.filter((a) => a.readAt === null).length;
+    avisos = avisos.map((a) => (a.readAt === null ? { ...a, readAt: ahora } : a));
+    return sinLeer;
+  },
   reiniciar(ahora?: Date): void {
     avisos = crearAvisos(ahora ?? new Date());
   },
