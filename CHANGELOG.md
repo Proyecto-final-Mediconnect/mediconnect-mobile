@@ -5,7 +5,7 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-## [2.0.0] - 2026-12-12
+## [2.0.0] - 2026-12-13
 
 ### Added
 
@@ -18,8 +18,9 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   ENG-237).
 - Avisos: campanita en la app y push que abren el turno (ENG-208).
 - Chat en tiempo real, con "escribiendo", "Leído" y adjuntos (ENG-250).
-- MediPass: quién abrió el pase, con el nombre y la matrícula que declara quien
-  consulta, y pantalla centrada en el código y lo urgente (ENG-76).
+- MediPass: quién abrió el pase, con el nombre y la matrícula de quien consulta,
+  marcada como declarada o verificada, y pantalla centrada en el código y lo
+  urgente (ENG-76, ENG-139).
 - Resumen de salud del paciente en el inicio y como documento IPS (ENG-198,
   ENG-246).
 - Navegación renovada, con el MediPass al centro de la barra (#57).
