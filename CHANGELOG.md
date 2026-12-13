@@ -7,6 +7,12 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- Reembolso de un turno cancelado: si MercadoPago no lo pudo devolver, el turno dice que se
+  devuelve por transferencia y que el equipo le escribe al paciente; una vez devuelto, dice
+  "Te devolvimos $X por transferencia" (ENG-261).
+
 ## [1.0.0] - 2026-11-13
 
 Primera versión numerada: es la que se distribuye como APK para la demo y la

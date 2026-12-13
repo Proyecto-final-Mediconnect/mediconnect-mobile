@@ -93,13 +93,26 @@ describe('appointmentTimeline', () => {
       expect(pasos.slice(-2)).toEqual(['Se canceló el turno', 'Te devolvimos $9.000']);
     });
 
-    it('uno pendiente queda en curso y uno rechazado, mal', () => {
+    it('uno pendiente queda en curso y uno rechazado se devuelve por transferencia', () => {
       expect(
         appointmentTimeline(cancelado({ amount: 18000, status: 'PENDIENTE' }), PAGO, AHORA).at(-1),
       ).toMatchObject({ title: 'Pedimos la devolución de $18.000', tone: 'current' });
       expect(
         appointmentTimeline(cancelado({ amount: 18000, status: 'RECHAZADO' }), PAGO, AHORA).at(-1),
-      ).toMatchObject({ title: 'No se pudo hacer la devolución de $18.000', tone: 'bad' });
+      ).toMatchObject({
+        title: 'Te devolvemos $18.000 por transferencia: te escribimos para coordinarlo',
+        tone: 'current',
+      });
+    });
+
+    it('test_should_say_transfer_given_refund_returned_manually', () => {
+      expect(
+        refundStep(cancelado({ amount: 18000, status: 'PROCESADO', returnedManually: true })),
+      ).toEqual({ title: 'Te devolvimos $18.000 por transferencia', tone: 'done' });
+      expect(
+        refundStep(cancelado({ amount: 18000, status: 'PROCESADO', returnedManually: false }))
+          ?.title,
+      ).toBe('Te devolvimos $18.000');
     });
 
     it('uno total con el pago reembolsado no repite "te devolvimos el pago"', () => {

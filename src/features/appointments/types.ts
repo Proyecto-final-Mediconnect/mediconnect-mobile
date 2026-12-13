@@ -73,6 +73,9 @@ export interface AppointmentRefundState {
    *  `Decimal` y lo manda ya como número (backend#89), no como string. */
   amount: number;
   status: RefundOutcome;
+  /** ENG-261: MercadoPago no lo pudo devolver y MediConnect lo devolvió por
+   *  transferencia. Opcional: un backend anterior no lo manda. */
+  returnedManually?: boolean;
 }
 
 /* Disponibilidad y reserva (ENG-133): `GET /professionals/:id/availability` y `POST /appointments`. */
