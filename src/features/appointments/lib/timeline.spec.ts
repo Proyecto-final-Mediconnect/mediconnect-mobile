@@ -100,7 +100,7 @@ describe('appointmentTimeline', () => {
       expect(
         appointmentTimeline(cancelado({ amount: 18000, status: 'RECHAZADO' }), PAGO, AHORA).at(-1),
       ).toMatchObject({
-        title: 'Te devolvemos $18.000 por transferencia: te escribimos para coordinarlo',
+        title: 'Te devolvemos la plata por transferencia: te escribimos para coordinarlo',
         tone: 'current',
       });
     });

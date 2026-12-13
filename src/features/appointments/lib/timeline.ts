@@ -58,9 +58,10 @@ export function refundStep(appointment: Appointment): { title: string; tone: Ste
       };
     }
     case 'RECHAZADO':
-      // MercadoPago no la aceptó: el equipo se la devuelve a mano (ENG-261).
+      // MercadoPago no la aceptó: el equipo la devuelve a mano (ENG-261). Sin
+      // monto: con uno acreditado y otro rechazado, el monto es lo acreditado.
       return {
-        title: `Te devolvemos${conMonto ? ` ${formatPrice(refund.amount)}` : ' la plata'} por transferencia: te escribimos para coordinarlo`,
+        title: 'Te devolvemos la plata por transferencia: te escribimos para coordinarlo',
         tone: 'current',
       };
     default:
