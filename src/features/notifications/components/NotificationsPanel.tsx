@@ -30,6 +30,9 @@ interface NotificationsPanelProps {
   error: string | null;
   onRetry: () => void;
   onOpen: (n: InAppNotification) => void;
+  /** ENG-264: "Marcar todas como leídas". */
+  onMarkAllRead: () => void;
+  markingAll: boolean;
   onDismiss: () => void;
 }
 
@@ -49,6 +52,8 @@ export function NotificationsPanel({
   error,
   onRetry,
   onOpen,
+  onMarkAllRead,
+  markingAll,
   onDismiss,
 }: NotificationsPanelProps): React.JSX.Element {
   const { width, height } = useWindowDimensions();
@@ -127,6 +132,18 @@ export function NotificationsPanel({
           </Text>
           {sinLeer > 0 ? <Text style={styles.contador}>{sinLeer} sin leer</Text> : null}
         </View>
+        {sinLeer > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: markingAll }}
+            disabled={markingAll}
+            hitSlop={spacing.sm}
+            onPress={onMarkAllRead}
+            style={styles.marcarTodas}
+          >
+            <Text style={styles.link}>Marcar todas como leídas</Text>
+          </Pressable>
+        ) : null}
 
         {loading ? (
           <Text accessibilityRole="text" style={styles.estado}>
@@ -302,4 +319,9 @@ const styles = StyleSheet.create({
   errorCaja: { gap: spacing.sm, padding: spacing.md },
   error: { fontFamily: fonts.medium, fontSize: fontSize.sm, color: colors.danger },
   link: { fontFamily: fonts.bold, fontSize: fontSize.sm, color: colors.brandHover },
+  marcarTodas: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
 });

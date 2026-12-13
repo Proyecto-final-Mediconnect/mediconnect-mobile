@@ -97,4 +97,17 @@ describe('Avisos (ENG-69)', () => {
     expect(await screen.findByText('No pudimos cargar tus avisos.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
+
+  it('"Marcar todas como leídas" deja el contador en 0 (ENG-264)', async () => {
+    await abrirAvisos();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar todas como leídas' }));
+
+    await waitFor(() => expect(avisosDemo.bandeja().unreadCount).toBe(0));
+    expect(screen.queryByText('2 sin leer')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Marcar todas como leídas' }),
+    ).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Avisos' })).toBeInTheDocument();
+  });
 });

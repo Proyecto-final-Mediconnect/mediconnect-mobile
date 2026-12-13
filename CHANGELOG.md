@@ -7,6 +7,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- "Marcar todas como leídas" en el desplegable de avisos (ENG-264).
+
 ### Changed
 
 - Reembolso de un turno cancelado: si MercadoPago no lo pudo devolver, el turno dice que se
