@@ -5,7 +5,49 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-13
+
+### Added
+
+- Crear la cuenta de paciente y completar los datos personales desde la app
+  (ENG-235, ENG-236).
+- Pagos: confirmación con comprobante y desglose del cargo de servicio
+  (ENG-199, ENG-212).
+- Turnos: reprogramar, resolver un turno que canceló el profesional (otro horario
+  o reembolso total) y ver si hubo ausencia o falla técnica (ENG-203, ENG-204,
+  ENG-237).
+- Avisos: campanita en la app y push que abren el turno (ENG-208).
+- Chat en tiempo real, con "escribiendo", "Leído" y adjuntos (ENG-250).
+- MediPass: quién abrió el pase, con el nombre y la matrícula de quien consulta,
+  marcada como declarada o verificada, y pantalla centrada en el código y lo
+  urgente (ENG-76, ENG-139).
+- Resumen de salud del paciente en el inicio y como documento IPS (ENG-198,
+  ENG-246).
+- Navegación renovada, con el MediPass al centro de la barra (#57).
+- Agregar el turno al calendario con el link de Google (ENG-193).
+
+### Changed
+
+- Las reglas de negocio las informa el backend (ENG-229).
+- Las reseñas se publican sin moderación.
+- Si la cuenta es de un administrador, la app avisa que es para pacientes
+  (ENG-240).
+- Build preparada para producción (ENG-232).
+
+### También incluido
+
+Ya estaba en la app pero la sección 1.0.0 no lo listaba:
+
+- Aceptación de términos y consentimiento, verificación en dos pasos y derechos
+  ARCO (ENG-143, ENG-88, ENG-86).
+- Pago con MercadoPago desde la app, pago antes de entrar a la videoconsulta,
+  política de cancelación y estado del reembolso (ENG-168, ENG-172, ENG-147,
+  ENG-173, ENG-174).
+- Chat con fotos y PDF y push por mensajes nuevos (ENG-152, ENG-102, ENG-71).
+- MediPass contra la API real, datos de emergencia y tarjeta de emergencia
+  (ENG-117, ENG-136, ENG-176).
+- Reseñas, prueba de cámara y micrófono y monitoreo de errores (ENG-80, ENG-82,
+  ENG-188, ENG-99, ENG-190).
 
 ### Added
 
@@ -21,6 +63,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 Primera versión numerada: es la que se distribuye como APK para la demo y la
 defensa.
+Incluye lo que había en la rama `release/1.2.0`, anterior a esta numeración.
 
 ### Added
 
