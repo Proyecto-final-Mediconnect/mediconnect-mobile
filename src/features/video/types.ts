@@ -11,8 +11,24 @@ export interface VideoConsultationAccess {
   recording: {
     /** Si el audio de esta consulta se está grabando. */
     enabled: boolean;
-    mode: 'off' | 'cloud-audio-only';
+    mode: 'off' | 'browser';
   };
+}
+
+/**
+ * `GET /appointments/:id/recording-consent` (ENG-125). El texto lo manda el
+ * backend: es el mismo que lee el paciente en la web, con su versión.
+ */
+export interface RecordingConsent {
+  /** Si este entorno graba. En `false` no hay nada que preguntar. */
+  available: boolean;
+  version: string;
+  text: string[];
+  status: 'GRANTED' | 'DECLINED' | 'PENDING';
+  /** Hasta que entran los dos, la decisión se puede cambiar. */
+  canChange: boolean;
+  /** Si esta consulta se graba. */
+  recording: boolean;
 }
 
 /** `POST /video/test-room`: la sala de prueba de cámara y micrófono, solo para quien la pidió. */

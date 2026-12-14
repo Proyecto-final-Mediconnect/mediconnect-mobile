@@ -1,5 +1,5 @@
 import { apiRequest } from '../../shared/lib/api-client';
-import type { TestRoom, VideoConsultationAccess } from './types';
+import type { RecordingConsent, TestRoom, VideoConsultationAccess } from './types';
 
 /**
  * `POST /appointments/:id/video`: entra a la videoconsulta del turno y devuelve
@@ -22,4 +22,26 @@ export function createTestRoom(): Promise<TestRoom> {
     method: 'POST',
     fallbackMessage: 'No pudimos preparar la prueba. Intentá de nuevo.',
   });
+}
+
+/** `GET /appointments/:id/recording-consent`: qué decidió el paciente sobre la grabación. */
+export function getRecordingConsent(appointmentId: string): Promise<RecordingConsent> {
+  return apiRequest<RecordingConsent>(
+    `/appointments/${encodeURIComponent(appointmentId)}/recording-consent`,
+    { method: 'GET', fallbackMessage: 'No pudimos consultar la grabación.' },
+  );
+}
+
+/**
+ * `PUT /appointments/:id/recording-consent`: guarda la decisión del paciente.
+ * Lleva la versión del texto que leyó: si cambió, el backend responde 409.
+ */
+export function decideRecordingConsent(
+  appointmentId: string,
+  input: { accepted: boolean; version: string },
+): Promise<RecordingConsent> {
+  return apiRequest<RecordingConsent>(
+    `/appointments/${encodeURIComponent(appointmentId)}/recording-consent`,
+    { method: 'PUT', body: input, fallbackMessage: 'No pudimos guardar tu decisión.' },
+  );
 }
