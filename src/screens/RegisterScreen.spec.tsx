@@ -116,7 +116,7 @@ describe('RegisterScreen', () => {
       email: 'nueva@mail.com',
       password: 'Clave2026',
       passwordConfirmation: 'Clave2026',
-      acceptedLegalVersion: '2026-10-13',
+      acceptedLegalVersion: '2026-12-13',
     });
   });
 

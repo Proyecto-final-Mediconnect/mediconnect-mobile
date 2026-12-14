@@ -8,7 +8,7 @@ import { API_URL, server } from '../test/msw-server';
 import { servirDatosDelPaciente } from '../test/patient-api';
 import { iniciarSesionGuardada, PACIENTE } from '../test/session';
 
-const SIN_ACEPTAR = { ...PACIENTE, legalAccepted: false, legalVersion: '2026-10-13' };
+const SIN_ACEPTAR = { ...PACIENTE, legalAccepted: false, legalVersion: '2026-12-13' };
 
 async function abrirSinAceptar(): Promise<void> {
   await iniciarSesionGuardada(SIN_ACEPTAR);
@@ -39,7 +39,7 @@ describe('LegalConsentScreen', () => {
     server.use(
       http.post(`${API_URL}/me/legal-acceptance`, async ({ request }) => {
         body = await request.json();
-        return HttpResponse.json({ ...PACIENTE, legalAccepted: true, legalVersion: '2026-10-13' });
+        return HttpResponse.json({ ...PACIENTE, legalAccepted: true, legalVersion: '2026-12-13' });
       }),
     );
     await abrirSinAceptar();
@@ -52,7 +52,7 @@ describe('LegalConsentScreen', () => {
         name: /^(Buen día|Buenas tardes|Buenas noches), Marina$/,
       }),
     ).toBeVisible();
-    expect(body).toEqual({ version: '2026-10-13' });
+    expect(body).toEqual({ version: '2026-12-13' });
   });
 
   it('si falla, lo dice y deja reintentar', async () => {
