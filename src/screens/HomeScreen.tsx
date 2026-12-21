@@ -1,3 +1,4 @@
+import { paymentDeadlineOf } from '../features/payments/lib/payment';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
@@ -114,7 +115,7 @@ export function HomeScreen(): React.JSX.Element {
       {sinPagar && sinPagar.id !== proxima?.id ? (
         <Notice
           icon="time-outline"
-          message={`Tu turno del ${formatSentenceDay(sinPagar.date, sinPagar.startTime)} con ${professionalName(sinPagar)} todavía no está pagado.`}
+          message={`Tu turno del ${formatSentenceDay(sinPagar.date, sinPagar.startTime)} con ${professionalName(sinPagar)} todavía no está pagado.${pagoHasta(sinPagar)}`}
           action={{
             label: 'Pagar',
             onPress: () => navigation.navigate('Pago', { appointmentId: sinPagar.id }),
@@ -272,3 +273,9 @@ const styles = StyleSheet.create({
   carrusel: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   accesos: { flexDirection: 'row', gap: spacing.sm },
 });
+
+/** " Pagalo antes de las 18:45 o se libera el horario." (ENG-289). */
+function pagoHasta(turno: Parameters<typeof paymentDeadlineOf>[0]): string {
+  const hora = paymentDeadlineOf(turno);
+  return hora ? ` Pagalo antes de las ${hora} o se libera el horario.` : '';
+}

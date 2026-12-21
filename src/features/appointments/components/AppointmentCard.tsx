@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../../../shared/ui/Chip';
 import { colors, fonts, fontSize, radius, spacing } from '../../../shared/ui/theme';
-import { canPay } from '../../payments/lib/payment';
+import { canPay, payLabel } from '../../payments/lib/payment';
 import { Button } from '../../../shared/ui/Button';
 import { JoinConsultationButton } from '../../video/components/JoinConsultationButton';
 import {
@@ -107,7 +107,12 @@ export function AppointmentCard({
             </View>
           ) : pagar ? (
             <View style={styles.principal}>
-              <Button label="Pagar" variant="accent" onPress={() => onPay(appointment)} fullWidth />
+              <Button
+                label={payLabel('Pagar', appointment, now)}
+                variant="accent"
+                onPress={() => onPay(appointment)}
+                fullWidth
+              />
             </View>
           ) : null}
         </View>

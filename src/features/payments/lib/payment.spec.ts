@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Appointment } from '../../appointments/types';
-import { canPay, isCheckoutUrl, paymentOutcomeOf } from './payment';
+import { canPay, isCheckoutUrl, payLabel, paymentDeadlineOf, paymentOutcomeOf } from './payment';
 
 const vista = (status: string, appointmentStatus: string) => ({
   appointmentId: 'a1',
@@ -65,5 +65,26 @@ describe('isCheckoutUrl', () => {
     expect(isCheckoutUrl('https://mercadopago.com.ar.evil.com/x')).toBe(false);
     expect(isCheckoutUrl('https://evilmercadopago.com/x')).toBe(false);
     expect(isCheckoutUrl('no es una url')).toBe(false);
+  });
+});
+
+describe('paymentDeadlineOf (ENG-289)', () => {
+  const ahora = new Date('2026-10-21T12:00:00Z');
+  const turno = (status: string, paymentDueAt: string | null) =>
+    ({ status, scheduledAt: '2026-10-22T12:00:00Z', paymentDueAt }) as Appointment;
+
+  it('test_should_show_payment_deadline_given_unpaid_appointment', () => {
+    // 12:15 UTC = 09:15 en Argentina.
+    expect(paymentDeadlineOf(turno('RESERVADO_SIN_PAGAR', '2026-10-21T12:15:00Z'), ahora)).toBe(
+      '09:15',
+    );
+    expect(payLabel('Pagar', turno('RESERVADO_SIN_PAGAR', '2026-10-21T12:15:00Z'), ahora)).toBe(
+      'Pagar antes de las 09:15',
+    );
+  });
+
+  it('test_should_hide_deadline_given_paid_appointment', () => {
+    expect(paymentDeadlineOf(turno('CONFIRMADO', '2026-10-21T12:15:00Z'), ahora)).toBeNull();
+    expect(payLabel('Pagar', turno('RESERVADO_SIN_PAGAR', null), ahora)).toBe('Pagar');
   });
 });

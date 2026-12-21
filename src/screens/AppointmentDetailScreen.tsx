@@ -34,7 +34,7 @@ import { ProfessionalAvatar } from '../features/catalog/components/ProfessionalA
 import { getPaymentStatus } from '../features/payments/api';
 import { AppointmentReview } from '../features/reviews/components/AppointmentReview';
 import { usePendingReviews } from '../features/reviews/hooks/use-reviews';
-import { canPay } from '../features/payments/lib/payment';
+import { canPay, payLabel } from '../features/payments/lib/payment';
 import { DeviceCheckButton } from '../features/video/components/DeviceCheckButton';
 import { JoinConsultationButton } from '../features/video/components/JoinConsultationButton';
 import type { RootStackParamList } from '../navigation/types';
@@ -171,7 +171,7 @@ export function AppointmentDetailScreen(): React.JSX.Element {
               <JoinConsultationButton appointmentId={turno.id} />
             ) : (
               <Button
-                label="Pagar el turno"
+                label={payLabel('Pagar el turno', turno, ahora)}
                 variant="accent"
                 onPress={() => navigation.navigate('Pago', { appointmentId: turno.id })}
                 fullWidth

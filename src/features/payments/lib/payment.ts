@@ -1,5 +1,6 @@
 import type { Appointment } from '../../appointments/types';
 import type { PaymentStatus, PaymentStatusView } from '../types';
+import { enArgentina } from '../../../shared/lib/argentina-time';
 
 /**
  * Reglas del pago de un turno (ENG-168), portadas de `mediconnect-web`
@@ -68,4 +69,20 @@ export function canPay(appointment: Appointment, now: Date = new Date()): boolea
     appointment.status === 'RESERVADO_SIN_PAGAR' &&
     Date.parse(appointment.scheduledAt) > now.getTime()
   );
+}
+
+/**
+ * La hora límite para pagar una reserva (ENG-289, pedido de Cecilia del 14/12).
+ * Sale de `paymentDueAt`, que manda el backend: la app no recalcula los
+ * minutos. `null` si no hay nada que pagar o no vino el plazo.
+ */
+export function paymentDeadlineOf(appointment: Appointment, now: Date = new Date()): string | null {
+  if (!appointment.paymentDueAt || !canPay(appointment, now)) return null;
+  return enArgentina(new Date(appointment.paymentDueAt)).time;
+}
+
+/** Texto del botón de pagar: con la hora límite cuando se conoce. */
+export function payLabel(base: string, appointment: Appointment, now: Date = new Date()): string {
+  const hora = paymentDeadlineOf(appointment, now);
+  return hora ? `${base} antes de las ${hora}` : base;
 }
