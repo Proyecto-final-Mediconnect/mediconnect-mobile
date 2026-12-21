@@ -9,6 +9,13 @@ export type RegisterErrors = Partial<Record<keyof RegisterInput, string>>;
 // login.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** ENG-303: vacío no es «formato inválido»; pide lo que falta, como la contraseña. */
+function emailError(email: string): string | undefined {
+  if (!email.trim()) return 'Ingresá tu email';
+  if (!EMAIL.test(email.trim())) return 'El email no tiene un formato válido';
+  return undefined;
+}
+
 /**
  * Valida el formulario de ingreso antes de mandarlo, con los mismos mensajes
  * que el `loginSchema` de la web y el `LoginDto` del backend. La contraseña
@@ -17,7 +24,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export function validateLogin(input: LoginInput): LoginErrors {
   const errors: LoginErrors = {};
-  if (!EMAIL.test(input.email.trim())) errors.email = 'El email no tiene un formato válido';
+  const email = emailError(input.email);
+  if (email) errors.email = email;
   if (!input.password) errors.password = 'Ingresá tu contraseña';
   return errors;
 }
@@ -52,7 +60,8 @@ export const PASSWORD_RULES: { texto: string; mensaje: string; cumple: (v: strin
  */
 export function validateRegister(input: RegisterInput): RegisterErrors {
   const errors: RegisterErrors = {};
-  if (!EMAIL.test(input.email.trim())) errors.email = 'El email no tiene un formato válido';
+  const email = emailError(input.email);
+  if (email) errors.email = email;
   const regla = PASSWORD_RULES.find((r) => !r.cumple(input.password));
   if (regla) errors.password = regla.mensaje;
   if (!input.passwordConfirmation) errors.passwordConfirmation = 'Confirmá la contraseña';

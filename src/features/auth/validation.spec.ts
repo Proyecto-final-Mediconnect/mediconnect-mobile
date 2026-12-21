@@ -18,6 +18,19 @@ describe('validateLogin', () => {
     });
   });
 
+  it('test_should_ask_for_email_given_empty_email', () => {
+    // ENG-303: con el campo vacío decía «no tiene un formato válido».
+    expect(validateLogin({ email: '  ', password: 'x' }).email).toBe('Ingresá tu email');
+    expect(
+      validateRegister({
+        email: '',
+        password: 'Clave1234',
+        passwordConfirmation: 'Clave1234',
+        acceptedLegal: true,
+      }).email,
+    ).toBe('Ingresá tu email');
+  });
+
   // Las reglas de fuerza son del registro: acá rechazarían una contraseña vieja
   // que sigue siendo la correcta.
   it('no aplica reglas de fuerza a la contraseña', () => {
