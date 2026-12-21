@@ -14,7 +14,7 @@ import { API_URL, server } from '../../test/msw-server';
 import { servirDatosDelPaciente } from '../../test/patient-api';
 import { renderApp } from '../../test/render-app';
 import { PACIENTE } from '../../test/session';
-import { messagePushData } from './push';
+import { appointmentPushData, messagePushData } from './push';
 
 /*
  * Push por mensajes nuevos (ENG-71), con la app entera: el permiso, el token en
@@ -250,6 +250,12 @@ describe('qué avisos se entienden y cuándo se muestran', () => {
     expect(messagePushData({ ...AVISO, tipo: 'OTRO' })).toBeNull();
     expect(messagePushData({ tipo: 'NUEVO_MENSAJE' })).toBeNull();
     expect(messagePushData(null)).toBeNull();
+  });
+
+  it('test_should_open_appointment_given_expired_reservation_push (ENG-295)', () => {
+    const data = { tipo: 'RESERVA_VENCIDA', appointmentId: 'turno-1' };
+
+    expect(appointmentPushData(data)).toEqual(data);
   });
 
   it('con la app abierta en esa conversación el aviso no se muestra; en otra pantalla sí', async () => {
