@@ -49,9 +49,10 @@ describe('refundQuoteText (ENG-65)', () => {
 
 describe('refundOutcomeText (ENG-65)', () => {
   it.each([
-    ['PROCESADO', /Te devolvemos \$7\.500 por MercadoPago/],
-    ['PENDIENTE', /todavía no la confirmó/],
-    ['RECHAZADO', /no aceptó la devolución de \$7\.500/],
+    // ENG-276: finalizado en pasado, en curso y rechazado como dicen los avisos.
+    ['PROCESADO', /^Te devolvimos \$7\.500 por MercadoPago/],
+    ['PENDIENTE', /^Devolución de \$7\.500 en curso/],
+    ['RECHAZADO', /Te la devolvemos por transferencia: te escribimos para coordinarlo/],
   ] as const)('%s', (status, texto) => {
     expect(refundOutcomeText({ percent: 50, amount: 7_500, status })).toMatch(texto);
   });

@@ -70,10 +70,10 @@ describe('Mis turnos (ENG-115)', () => {
 
     // Cancelado: el backend devolvió y la app lo dice (ENG-65).
     fireEvent.click(within(hoja).getByRole('button', { name: 'Sí, cancelar el turno' }));
-    expect(await screen.findByText(/Te devolvemos \$26\.000 por MercadoPago/)).toBeInTheDocument();
+    expect(await screen.findByText(/Te devolvimos \$26\.000 por MercadoPago/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
     await waitFor(() =>
-      expect(screen.queryByText(/Te devolvemos \$26\.000/)).not.toBeInTheDocument(),
+      expect(screen.queryByText(/Te devolvimos \$26\.000/)).not.toBeInTheDocument(),
     );
   });
 
