@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
@@ -20,8 +20,10 @@ describe('Avisos (ENG-69)', () => {
   it('la campanita del inicio dice cuántos avisos hay sin leer', async () => {
     await renderApp();
 
-    expect(await screen.findByRole('button', { name: 'Avisos, 2 sin leer' })).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
+    const campanita = await screen.findByRole('button', { name: 'Avisos, 2 sin leer' });
+    // El número se busca dentro de la campanita: el inicio puede mostrar otro
+    // "2" según la fecha, y entonces `getByText` encuentra dos.
+    expect(within(campanita).getByText('2')).toBeInTheDocument();
   });
 
   it('sin avisos sin leer, la campanita no muestra número', async () => {
