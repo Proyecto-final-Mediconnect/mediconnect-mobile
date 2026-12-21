@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatRestante, paymentMethodLabel, restanteParaPagar } from './receipt';
+import { formatRestante, paymentMethodLabel, receiptStatus, restanteParaPagar } from './receipt';
 
 describe('comprobante y espera del pago (ENG-199)', () => {
   it('nombra el medio de MercadoPago y nunca lo deja vacío', () => {
@@ -17,5 +17,29 @@ describe('comprobante y espera del pago (ENG-199)', () => {
     expect(restanteParaPagar(null, new Date())).toBeNull();
     expect(restanteParaPagar(undefined, new Date())).toBeNull();
     expect(formatRestante(65_500)).toBe('1:06');
+  });
+});
+
+describe('receiptStatus (ENG-288)', () => {
+  it('sin devolución dice Acreditado', () => {
+    expect(receiptStatus(100, null)).toEqual({ label: 'Acreditado', tone: 'ok' });
+  });
+
+  it('devuelto entero dice Devuelto; en parte, Devuelto en parte', () => {
+    expect(receiptStatus(100, { amount: 100, status: 'PROCESADO' }).label).toBe('Devuelto');
+    expect(receiptStatus(100, { amount: 50, status: 'PROCESADO' }).label).toBe('Devuelto en parte');
+  });
+
+  it('en curso dice Devolución en curso', () => {
+    expect(receiptStatus(100, { amount: 100, status: 'PENDIENTE' }).label).toBe(
+      'Devolución en curso',
+    );
+  });
+
+  it('rechazado: Devuelto si se devolvió a mano, si no sigue Acreditado', () => {
+    expect(
+      receiptStatus(100, { amount: 100, status: 'RECHAZADO', returnedManually: true }).label,
+    ).toBe('Devuelto');
+    expect(receiptStatus(100, { amount: 100, status: 'RECHAZADO' }).label).toBe('Acreditado');
   });
 });

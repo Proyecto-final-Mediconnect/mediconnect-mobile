@@ -6,7 +6,7 @@ import { Chip } from '../../../shared/ui/Chip';
 import { colors, fonts, fontSize, radius, spacing } from '../../../shared/ui/theme';
 import { usePublicConfig } from '../../../shared/config/public-config';
 import { chargeLines } from '../lib/charges';
-import { paymentMethodLabel } from '../lib/receipt';
+import { paymentMethodLabel, receiptStatus, type ReceiptRefund } from '../lib/receipt';
 import type { PaymentReceipt } from '../types';
 
 /**
@@ -18,11 +18,15 @@ export function PaymentReceiptCard({
   receipt,
   confirmedAt,
   titulo = 'COMPROBANTE',
+  refund,
 }: {
   receipt: PaymentReceipt;
   confirmedAt: string | null | undefined;
   titulo?: string;
+  /** ENG-288: la devolución del turno, si hubo. Cambia "Acreditado" por "Devuelto". */
+  refund?: ReceiptRefund | null;
 }): React.JSX.Element {
+  const estado = receiptStatus(receipt.amount, refund);
   const fecha = cuando(confirmedAt);
   const commission = usePublicConfig()?.commission;
 
@@ -30,7 +34,7 @@ export function PaymentReceiptCard({
     <View accessibilityLabel="Comprobante del pago" style={styles.card}>
       <View style={styles.cabecera}>
         <Text style={styles.titulo}>{titulo}</Text>
-        <Chip label="Acreditado" tone="ok" />
+        <Chip label={estado.label} tone={estado.tone} />
       </View>
       {/* ENG-212: el mismo desglose que en el pago y en la web. */}
       {chargeLines(receipt.amount, 'Consulta', commission, 'Total pagado').map((linea) => (
