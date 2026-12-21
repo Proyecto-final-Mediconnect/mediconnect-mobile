@@ -254,6 +254,7 @@ export function AppointmentDetailScreen(): React.JSX.Element {
           titulo="PAGO"
           receipt={pago.data.receipt}
           confirmedAt={pago.data.confirmedAt}
+          refund={turno.refundState}
         />
       ) : null}
 
