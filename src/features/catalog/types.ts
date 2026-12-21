@@ -72,6 +72,23 @@ export interface CatalogFilters {
   specialtyIds: string[];
   /** Tope de precio; `null` es cualquier precio. */
   maxPrice: number | null;
+  /** Orden de la lista (ENG-294). No es un filtro: no recorta resultados. */
+  orden: CatalogOrder;
 }
 
-export const EMPTY_FILTERS: CatalogFilters = { search: '', specialtyIds: [], maxPrice: null };
+/** Los órdenes de `GET /catalog/professionals?orden=` (ENG-294). */
+export type CatalogOrder = 'nombre' | 'precio-asc' | 'precio-desc' | 'calificacion';
+
+export const CATALOG_ORDER_LABELS: Record<CatalogOrder, string> = {
+  nombre: 'Nombre (A-Z)',
+  calificacion: 'Mejor calificados',
+  'precio-asc': 'Menor precio',
+  'precio-desc': 'Mayor precio',
+};
+
+export const EMPTY_FILTERS: CatalogFilters = {
+  search: '',
+  specialtyIds: [],
+  maxPrice: null,
+  orden: 'nombre',
+};

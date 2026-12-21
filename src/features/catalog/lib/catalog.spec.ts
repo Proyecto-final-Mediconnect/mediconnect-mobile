@@ -17,7 +17,10 @@ const OLIVARES: ProfessionalCard = {
 describe('buildCatalogQuery', () => {
   it('manda cada especialidad por separado y el tope de precio', () => {
     const query = new URLSearchParams(
-      buildCatalogQuery({ search: '', specialtyIds: ['s1', 's2'], maxPrice: 25000 }, 2),
+      buildCatalogQuery(
+        { search: '', specialtyIds: ['s1', 's2'], maxPrice: 25000, orden: 'nombre' },
+        2,
+      ),
     );
 
     expect(query.getAll('specialtyId')).toEqual(['s1', 's2']);
@@ -27,23 +30,32 @@ describe('buildCatalogQuery', () => {
 
   it('sin filtros no manda especialidad ni precio', () => {
     const query = new URLSearchParams(
-      buildCatalogQuery({ search: '', specialtyIds: [], maxPrice: null }, 1),
+      buildCatalogQuery({ search: '', specialtyIds: [], maxPrice: null, orden: 'nombre' }, 1),
     );
 
     expect(query.has('specialtyId')).toBe(false);
     expect(query.has('maxPrice')).toBe(false);
+  });
+
+  it('manda el orden solo cuando no es el de siempre (ENG-294)', () => {
+    const base = { search: '', specialtyIds: [], maxPrice: null };
+    expect(buildCatalogQuery({ ...base, orden: 'nombre' }, 1)).not.toContain('orden=');
+    expect(buildCatalogQuery({ ...base, orden: 'precio-asc' }, 1)).toContain('orden=precio-asc');
   });
 });
 
 it('manda la búsqueda al backend, recortada, y no la manda vacía', () => {
   expect(
     new URLSearchParams(
-      buildCatalogQuery({ search: '  martín ', specialtyIds: [], maxPrice: null }, 1),
+      buildCatalogQuery(
+        { search: '  martín ', specialtyIds: [], maxPrice: null, orden: 'nombre' },
+        1,
+      ),
     ).get('search'),
   ).toBe('martín');
   expect(
     new URLSearchParams(
-      buildCatalogQuery({ search: '   ', specialtyIds: [], maxPrice: null }, 1),
+      buildCatalogQuery({ search: '   ', specialtyIds: [], maxPrice: null, orden: 'nombre' }, 1),
     ).has('search'),
   ).toBe(false);
 });

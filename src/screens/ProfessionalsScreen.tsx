@@ -5,7 +5,12 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-n
 import { ProfessionalRow } from '../features/catalog/components/ProfessionalRow';
 import { useProfessionalsCatalog, useSpecialties } from '../features/catalog/hooks/use-catalog';
 import { PRICE_CAPS } from '../features/catalog/lib/catalog';
-import { EMPTY_FILTERS, type CatalogFilters } from '../features/catalog/types';
+import {
+  CATALOG_ORDER_LABELS,
+  EMPTY_FILTERS,
+  type CatalogFilters,
+  type CatalogOrder,
+} from '../features/catalog/types';
 import { formatPrice } from '../features/appointments/lib/appointments';
 import { useDebouncedValue } from '../shared/hooks/use-debounced-value';
 import { FilterSheet } from '../shared/ui/FilterSheet';
@@ -74,6 +79,15 @@ export function ProfessionalsScreen(): React.JSX.Element {
           },
         ]
       : []),
+    ...(filtros.orden !== 'nombre'
+      ? [
+          {
+            key: 'orden',
+            label: CATALOG_ORDER_LABELS[filtros.orden],
+            onRemove: () => setFiltros((f) => ({ ...f, orden: 'nombre' as const })),
+          },
+        ]
+      : []),
   ];
 
   const barra = (
@@ -111,6 +125,15 @@ export function ProfessionalsScreen(): React.JSX.Element {
           ],
         },
         {
+          title: 'Ordenar por',
+          options: (Object.keys(CATALOG_ORDER_LABELS) as CatalogOrder[]).map((o) => ({
+            key: `orden-${o}`,
+            label: CATALOG_ORDER_LABELS[o],
+            selected: filtros.orden === o,
+            onPress: () => setFiltros((f) => ({ ...f, orden: o })),
+          })),
+        },
+        {
           title: 'Especialidad',
           options: (especialidades.data ?? []).map((e) => ({
             key: e.id,
@@ -121,7 +144,11 @@ export function ProfessionalsScreen(): React.JSX.Element {
         },
       ]}
       resultLabel={verProfesionales(total)}
-      onClear={cantidadFiltros > 0 ? () => setFiltros(EMPTY_FILTERS) : undefined}
+      onClear={
+        cantidadFiltros > 0
+          ? () => setFiltros((f) => ({ ...EMPTY_FILTERS, orden: f.orden }))
+          : undefined
+      }
     />
   );
 
