@@ -54,3 +54,14 @@ export function initialsOf(p: { firstName: string; lastName: string }): string {
 export function mainSpecialty(p: ProfessionalCard): string | null {
   return p.primarySpecialty?.name ?? p.specialties[0]?.name ?? null;
 }
+
+/**
+ * Todas las especialidades para la tarjeta de la búsqueda (ENG-302), la
+ * principal primero: "Clínica médica · Endocrinología". `null` si no tiene.
+ */
+export function specialtiesLabel(p: ProfessionalCard): string | null {
+  const principal = mainSpecialty(p);
+  const nombres = p.specialties.map((s) => s.name).filter((n) => n !== principal);
+  const todas = principal ? [principal, ...nombres] : nombres;
+  return todas.length > 0 ? todas.join(' · ') : null;
+}

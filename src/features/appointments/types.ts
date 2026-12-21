@@ -8,6 +8,11 @@ export interface AppointmentParty {
   id: string;
   firstName: string;
   lastName: string;
+  /**
+   * ENG-302: la foto del profesional. Hoy el backend no la manda en los turnos
+   * (falta en `toViews`): ausente, la app la busca en su perfil público.
+   */
+  photoUrl?: string | null;
 }
 
 export interface Appointment {

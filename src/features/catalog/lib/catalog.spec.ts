@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ProfessionalCard } from '../types';
-import { buildCatalogQuery, matchesSearch } from './catalog';
+import { buildCatalogQuery, matchesSearch, specialtiesLabel } from './catalog';
 
 const OLIVARES: ProfessionalCard = {
   id: 'p1',
@@ -54,5 +54,24 @@ describe('matchesSearch', () => {
     expect(matchesSearch(OLIVARES, 'CARDIO')).toBe(true);
     expect(matchesSearch(OLIVARES, 'derma')).toBe(false);
     expect(matchesSearch(OLIVARES, '  ')).toBe(true);
+  });
+});
+
+describe('specialtiesLabel (ENG-302)', () => {
+  it('muestra todas las especialidades, la principal primero', () => {
+    const ana: ProfessionalCard = {
+      ...OLIVARES,
+      primarySpecialty: { id: 's2', name: 'Clínica médica' },
+      specialties: [
+        { id: 's3', name: 'Endocrinología' },
+        { id: 's2', name: 'Clínica médica' },
+      ],
+    };
+    expect(specialtiesLabel(ana)).toBe('Clínica médica · Endocrinología');
+  });
+
+  it('con una sola no repite nada, y sin ninguna no muestra nada', () => {
+    expect(specialtiesLabel(OLIVARES)).toBe('Cardiología');
+    expect(specialtiesLabel({ ...OLIVARES, primarySpecialty: null, specialties: [] })).toBeNull();
   });
 });

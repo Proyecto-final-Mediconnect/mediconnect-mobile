@@ -146,9 +146,7 @@ export function AppointmentDetailScreen(): React.JSX.Element {
 
       <View style={styles.card}>
         <View style={styles.quien}>
-          {profesional ? (
-            <ProfessionalAvatar professional={{ ...profesional, photoUrl: null }} size={52} />
-          ) : null}
+          {profesional ? <ProfessionalAvatar professional={profesional} size={52} /> : null}
           <View style={styles.quienTextos}>
             <Text style={styles.nombre}>{professionalName(turno)}</Text>
             <Chip label={statusLabel(turno.status)} tone={statusTone(turno.status)} />
