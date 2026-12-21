@@ -8,7 +8,15 @@ import { formatMonth, isActive, professionalName } from './appointments';
  * mes, del más reciente al más viejo. Se baja y se ve la historia, sin pestañas.
  */
 
-export type Period = 'todos' | 'este-mes' | 'mes-pasado' | 'ultimos-3-meses' | 'este-anio';
+export type Period =
+  | 'todos'
+  | 'hoy'
+  | 'esta-semana'
+  | 'proximos-7-dias'
+  | 'este-mes'
+  | 'mes-pasado'
+  | 'ultimos-3-meses'
+  | 'este-anio';
 export type StatusFilter =
   'todos' | 'confirmados' | 'sin-pagar' | 'completados' | 'cancelados' | 'liberados';
 
@@ -36,6 +44,9 @@ export const ORDER_LABELS: Record<HistoryOrder, string> = {
 
 export const PERIOD_LABELS: Record<Period, string> = {
   todos: 'Cualquier fecha',
+  hoy: 'Hoy',
+  'esta-semana': 'Esta semana',
+  'proximos-7-dias': 'Próximos 7 días',
   'este-mes': 'Este mes',
   'mes-pasado': 'Mes pasado',
   'ultimos-3-meses': 'Últimos 3 meses',
@@ -75,9 +86,19 @@ export function inPeriod(appointment: Appointment, period: Period, now: Date): b
   if (period === 'todos') return true;
   const hoy = diaArgentino(now);
   const mes = hoy.slice(0, 7);
-  const delTurno = appointment.date.slice(0, 7);
+  const dia = appointment.date;
+  const delTurno = dia.slice(0, 7);
 
   switch (period) {
+    // Atajos de ENG-294, los mismos que en la web.
+    case 'hoy':
+      return dia === hoy;
+    case 'esta-semana': {
+      const lunes = sumarDias(hoy, -((diaDeSemana(hoy) + 6) % 7));
+      return dia >= lunes && dia <= sumarDias(lunes, 6);
+    }
+    case 'proximos-7-dias':
+      return dia >= hoy && dia <= sumarDias(hoy, 6);
     case 'este-mes':
       return delTurno === mes;
     case 'mes-pasado':
@@ -87,6 +108,20 @@ export function inPeriod(appointment: Appointment, period: Period, now: Date): b
     case 'este-anio':
       return appointment.date.slice(0, 4) === hoy.slice(0, 4);
   }
+}
+
+/** `YYYY-MM-DD` corrido `dias` días. */
+function sumarDias(fecha: string, dias: number): string {
+  const [y, m, d] = fecha.split('-').map(Number);
+  const dt = new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1));
+  dt.setUTCDate(dt.getUTCDate() + dias);
+  return dt.toISOString().slice(0, 10);
+}
+
+/** 0 = domingo. */
+function diaDeSemana(fecha: string): number {
+  const [y, m, d] = fecha.split('-').map(Number);
+  return new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1)).getUTCDay();
 }
 
 function sinTildes(texto: string): string {

@@ -111,3 +111,21 @@ describe('liberados y orden del historial', () => {
     expect(ids('antiguos')).toEqual(['c', 'a', 'b']);
   });
 });
+
+describe('atajos de fecha (ENG-294)', () => {
+  // AHORA = miércoles 21/10/2026.
+  const turnos = [
+    turno('lun', '2026-10-19', 'COMPLETADO'),
+    turno('hoy', '2026-10-21', 'CONFIRMADO'),
+    turno('dom', '2026-10-25', 'CONFIRMADO'),
+    turno('mar', '2026-10-27', 'CONFIRMADO'),
+  ];
+  const ids = (period: (typeof EMPTY_AGENDA_FILTERS)['period']) =>
+    filterAgenda(turnos, { ...EMPTY_AGENDA_FILTERS, period }, AHORA).map((t) => t.id);
+
+  it('hoy, esta semana (lunes a domingo) y próximos 7 días', () => {
+    expect(ids('hoy')).toEqual(['hoy']);
+    expect(ids('esta-semana')).toEqual(['lun', 'hoy', 'dom']);
+    expect(ids('proximos-7-dias')).toEqual(['hoy', 'dom', 'mar']);
+  });
+});
