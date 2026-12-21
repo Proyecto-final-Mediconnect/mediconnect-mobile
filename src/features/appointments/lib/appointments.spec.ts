@@ -77,6 +77,11 @@ describe('statusLabel y statusTone', () => {
     expect(statusTone('CANCELADO')).toBe('neutral');
   });
 
+  it('test_should_say_reserva_vencida_given_liberado', () => {
+    // ENG-303: «Liberado» no le decía nada al paciente.
+    expect(statusLabel('LIBERADO')).toBe('Reserva vencida');
+  });
+
   it('un estado desconocido se muestra crudo en vez de romper', () => {
     expect(statusLabel('ALGO_NUEVO')).toBe('ALGO_NUEVO');
   });
