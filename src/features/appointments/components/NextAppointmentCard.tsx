@@ -1,3 +1,4 @@
+import { payLabel } from '../../payments/lib/payment';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -96,7 +97,12 @@ export function NextAppointmentCard({
       ) : sala.kind === 'UNPAID' ? (
         onPay ? (
           <View style={styles.accion}>
-            <Button label="Pagar el turno" onPress={onPay} variant="accent" fullWidth />
+            <Button
+              label={payLabel('Pagar el turno', appointment, now)}
+              onPress={onPay}
+              variant="accent"
+              fullWidth
+            />
           </View>
         ) : (
           <View style={[styles.accion, styles.aviso]}>
