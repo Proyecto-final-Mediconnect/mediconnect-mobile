@@ -77,12 +77,13 @@ export function refundOutcomeText(refund: CancellationRefund | undefined): strin
   if (!refund || refund.status === null) return null;
 
   const monto = formatPrice(refund.amount);
+  // ENG-276: hecha en pasado, en curso o rechazada, como la web y los avisos.
   switch (refund.status) {
     case 'PROCESADO':
-      return `Te devolvemos ${monto} por MercadoPago, al mismo medio con el que pagaste. Puede tardar unos días en verse.`;
+      return `Te devolvimos ${monto} por MercadoPago, al mismo medio con el que pagaste. Puede tardar unos días en verse.`;
     case 'PENDIENTE':
-      return `Pedimos la devolución de ${monto}, pero MercadoPago todavía no la confirmó. La seguimos nosotros.`;
+      return `Devolución de ${monto} en curso: MercadoPago todavía no la confirmó. La seguimos nosotros, no tenés que hacer nada.`;
     case 'RECHAZADO':
-      return `MercadoPago no aceptó la devolución de ${monto}. La vamos a resolver a mano.`;
+      return `MercadoPago no aceptó la devolución de ${monto}. Te la devolvemos por transferencia: te escribimos para coordinarlo.`;
   }
 }
