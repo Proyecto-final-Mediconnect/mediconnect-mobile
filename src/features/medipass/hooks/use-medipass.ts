@@ -140,10 +140,11 @@ export function useDisableEmergencyCard() {
  * anteriores. Se refresca con los accesos de ahora, para que el que se abre o
  * se cierra mientras se mira aparezca sin salir de la pantalla.
  */
-export function useHistory() {
+export function useHistory(desde = '') {
   return useInfiniteQuery({
-    queryKey: HISTORIAL_KEY,
-    queryFn: ({ pageParam }) => fetchHistory(pageParam),
+    // ENG-294: con `desde`, solo los accesos desde ese día (los atajos de fecha).
+    queryKey: [...HISTORIAL_KEY, desde],
+    queryFn: ({ pageParam }) => fetchHistory(pageParam, desde),
     initialPageParam: 1,
     getNextPageParam: (ultima) => (ultima.hayMas ? ultima.pagina + 1 : undefined),
     refetchInterval: 30_000,

@@ -241,4 +241,23 @@ describe('Mi MediPass (ENG-117)', () => {
 
     expect(await screen.findByText('Nadie abrió tu MediPass todavía.')).toBeInTheDocument();
   });
+
+  it('test_should_ask_backend_by_date_given_date_shortcut', async () => {
+    // ENG-294: los atajos de fecha filtran el historial en el backend.
+    const pedidos: URL[] = [];
+    await abrirMediPass(
+      http.get(`${API_URL}/medipass/me/historial`, ({ request }) => {
+        pedidos.push(new URL(request.url));
+        return HttpResponse.json({ accesos: [], pagina: 1, hayMas: false });
+      }),
+    );
+    await entrarA('Quién abrió tu MediPass');
+    await screen.findByText('Nadie abrió tu MediPass todavía.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Últimos 7 días' }));
+
+    expect(await screen.findByText('Nadie abrió tu MediPass en esas fechas.')).toBeInTheDocument();
+    expect(pedidos.at(-1)?.searchParams.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(pedidos[0]?.searchParams.has('from')).toBe(false);
+  });
 });

@@ -1,12 +1,24 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { formatShortDay } from '../../appointments/lib/appointments';
-import { enArgentina } from '../../../shared/lib/argentina-time';
+import { diaArgentino, enArgentina } from '../../../shared/lib/argentina-time';
+import { FilterChip } from '../../../shared/ui/FilterChip';
 import { ErrorState, LoadingState } from '../../../shared/ui/StatusViews';
 import { colors, fonts, fontSize, radius, spacing } from '../../../shared/ui/theme';
 import { useHistory } from '../hooks/use-medipass';
 import type { MediPassHistoryEntry, MediPassHistoryStatus } from '../types';
+
+/**
+ * Los atajos de fecha del historial (ENG-294), como en la web. Sin rango propio:
+ * la app todavía no tiene un selector de fechas.
+ */
+export const PERIODOS: { label: string; dias: number | null }[] = [
+  { label: 'Cualquier fecha', dias: null },
+  { label: 'Últimos 7 días', dias: 7 },
+  { label: 'Último mes', dias: 30 },
+  { label: 'Últimos 3 meses', dias: 91 },
+];
 
 /** Cuántos accesos se ven de entrada; el resto está a un toque ("Ver todos"). */
 const RECIENTES = 3;
@@ -41,7 +53,40 @@ function hora(iso: string): string {
  * el resto y trae los anteriores de a páginas.
  */
 export function AccessHistory(): React.JSX.Element {
-  const historial = useHistory();
+  const [periodo, setPeriodo] = useState(PERIODOS[0]!);
+  const historial = useHistory(
+    periodo.dias === null ? '' : diaArgentino(new Date(), -periodo.dias),
+  );
+
+  return (
+    <View style={styles.contenido}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.periodos}
+        accessibilityLabel="Fecha"
+      >
+        {PERIODOS.map((p) => (
+          <FilterChip
+            key={p.label}
+            label={p.label}
+            selected={p.label === periodo.label}
+            onPress={() => setPeriodo(p)}
+          />
+        ))}
+      </ScrollView>
+      <Historial historial={historial} filtrando={periodo.dias !== null} />
+    </View>
+  );
+}
+
+function Historial({
+  historial,
+  filtrando,
+}: {
+  historial: ReturnType<typeof useHistory>;
+  filtrando: boolean;
+}): React.JSX.Element {
   const [verTodos, setVerTodos] = useState(false);
 
   if (historial.isPending) {
@@ -65,7 +110,11 @@ export function AccessHistory(): React.JSX.Element {
   if (accesos.length === 0) {
     return (
       <View style={styles.vacio}>
-        <Text style={styles.vacioTexto}>Nadie abrió tu MediPass todavía.</Text>
+        <Text style={styles.vacioTexto}>
+          {filtrando
+            ? 'Nadie abrió tu MediPass en esas fechas.'
+            : 'Nadie abrió tu MediPass todavía.'}
+        </Text>
       </View>
     );
   }
@@ -145,6 +194,8 @@ function Enlace({ label, onPress }: { label: string; onPress: () => void }): Rea
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  contenido: { gap: spacing.md },
+  periodos: { gap: spacing.sm },
   cargando: { minHeight: 80 },
   lista: { gap: spacing.sm },
   fila: {
