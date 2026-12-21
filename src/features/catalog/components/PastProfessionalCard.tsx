@@ -5,7 +5,7 @@ import { fullName } from '../lib/catalog';
 import { ProfessionalAvatar } from './ProfessionalAvatar';
 
 interface PastProfessionalCardProps {
-  professional: { id: string; firstName: string; lastName: string };
+  professional: { id: string; firstName: string; lastName: string; photoUrl?: string | null };
   onPress: () => void;
 }
 
@@ -21,7 +21,7 @@ export function PastProfessionalCard({
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.presionada]}
     >
-      <ProfessionalAvatar professional={{ ...professional, photoUrl: null }} size={44} />
+      <ProfessionalAvatar professional={professional} size={44} />
       <Text style={styles.nombre} numberOfLines={2}>
         {fullName(professional)}
       </Text>

@@ -5,7 +5,7 @@ import { colors, fonts, fontSize, radius, spacing } from '../../../shared/ui/the
 import { formatPrice } from '../../appointments/lib/appointments';
 import { RatingPill } from '../../reviews/components/RatingPill';
 import { hasRating } from '../../reviews/lib/reviews';
-import { fullName, mainSpecialty } from '../lib/catalog';
+import { fullName, specialtiesLabel } from '../lib/catalog';
 import type { ProfessionalCard } from '../types';
 import { ProfessionalAvatar } from './ProfessionalAvatar';
 
@@ -19,7 +19,7 @@ export function ProfessionalRow({
   professional,
   onPress,
 }: ProfessionalRowProps): React.JSX.Element {
-  const especialidad = mainSpecialty(professional);
+  const especialidad = specialtiesLabel(professional);
 
   return (
     <Pressable

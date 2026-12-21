@@ -54,7 +54,8 @@ export const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
 const ESTADOS: Record<Exclude<StatusFilter, 'todos'>, string[]> = {
   confirmados: ['CONFIRMADO'],
   'sin-pagar': ['RESERVADO_SIN_PAGAR'],
-  completados: ['COMPLETADO', 'NO_ASISTIO'],
+  // ENG-302: "No asistió" no es una consulta completada.
+  completados: ['COMPLETADO'],
   cancelados: ['CANCELADO'],
   liberados: ['LIBERADO'],
 };
@@ -103,11 +104,8 @@ export function filterAgenda(
     (a) =>
       (buscado === '' || sinTildes(professionalName(a)).includes(buscado)) &&
       inPeriod(a, filters.period, now) &&
-      // Un liberado fue una reserva que nadie pagó y venció: no es un turno que
-      // el paciente tuvo. Solo se ve si lo busca con su filtro.
-      (filters.status === 'todos'
-        ? a.status !== 'LIBERADO'
-        : ESTADOS[filters.status].includes(a.status)),
+      // ENG-302: "Todos" es todos, también los liberados (vencidos sin pagar).
+      (filters.status === 'todos' || ESTADOS[filters.status].includes(a.status)),
   );
 }
 

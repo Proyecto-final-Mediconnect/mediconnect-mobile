@@ -95,13 +95,27 @@ describe('liberados y orden del historial', () => {
     t('c', 'CANCELADO', '2026-09-10T13:00:00Z'),
   ];
 
-  it('sin filtro de estado no muestra los liberados; con su filtro, sí', () => {
-    expect(filterAgenda(turnos, EMPTY_AGENDA_FILTERS, ahora).map((a) => a.id)).toEqual(['a', 'c']);
+  it('"Todos" incluye los liberados (ENG-302); con su filtro, solo ellos', () => {
+    expect(filterAgenda(turnos, EMPTY_AGENDA_FILTERS, ahora).map((a) => a.id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
     expect(
       filterAgenda(turnos, { ...EMPTY_AGENDA_FILTERS, status: 'liberados' }, ahora).map(
         (a) => a.id,
       ),
     ).toEqual(['b']);
+  });
+
+  it('"Completados" son solo los COMPLETADO: un "No asistió" no entra (ENG-302)', () => {
+    const conAusencia = [...turnos, t('d', 'NO_ASISTIO', '2026-10-08T13:00:00Z')];
+    expect(
+      filterAgenda(conAusencia, { ...EMPTY_AGENDA_FILTERS, status: 'completados' }, ahora).map(
+        (a) => a.id,
+      ),
+    ).toEqual(['a']);
+    expect(filterAgenda(conAusencia, EMPTY_AGENDA_FILTERS, ahora).map((a) => a.id)).toContain('d');
   });
 
   it('el historial se ordena de lo más reciente a lo más viejo, o al revés', () => {
