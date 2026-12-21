@@ -92,8 +92,10 @@ export function disableEmergencyCard(): Promise<void> {
  * `GET /medipass/me/historial?pagina=N`: quién abrió el MediPass, cuándo y qué
  * miró (ENG-76), de a páginas, del más reciente al más viejo.
  */
-export function fetchHistory(pagina: number): Promise<MediPassHistory> {
-  return apiRequest<MediPassHistory>(`/medipass/me/historial?pagina=${pagina}`, {
+export function fetchHistory(pagina: number, desde = ''): Promise<MediPassHistory> {
+  // ENG-294: `from` opcional, un día de Argentina (`YYYY-MM-DD`).
+  const from = desde ? `&from=${encodeURIComponent(desde)}` : '';
+  return apiRequest<MediPassHistory>(`/medipass/me/historial?pagina=${pagina}${from}`, {
     fallbackMessage: 'No pudimos cargar quién abrió tu MediPass.',
   });
 }
