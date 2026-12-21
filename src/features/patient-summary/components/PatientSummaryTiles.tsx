@@ -14,7 +14,7 @@ import {
   type SummaryPeriod,
 } from '../lib/summary';
 
-const PERIODOS: SummaryPeriod[] = ['30D', 'ANIO'];
+const PERIODOS: SummaryPeriod[] = ['30D', '60D', '90D', 'ANIO'];
 
 /**
  * "Tu resumen" en el inicio (ENG-198): consultas, lo que pagó, lo que le
@@ -153,7 +153,13 @@ function Tile({
 
 const styles = StyleSheet.create({
   seccion: { gap: spacing.sm, marginTop: spacing.sm },
-  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cabecera: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
   titulo: {
     marginLeft: spacing.xs,
     fontFamily: fonts.bold,

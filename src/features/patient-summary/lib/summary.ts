@@ -1,19 +1,29 @@
 import { diaArgentino } from '../../../shared/lib/argentina-time';
 import type { PatientSummary } from '../types';
 
-/** Los períodos del resumen del inicio (ENG-198), los mismos que en la web. */
-export type SummaryPeriod = '30D' | 'ANIO';
+/**
+ * Los períodos del resumen del inicio (ENG-198), los atajos de la web
+ * (ENG-280: 30, 60 y 90 días y el año).
+ */
+export type SummaryPeriod = '30D' | '60D' | '90D' | 'ANIO';
 
 /** El período dentro de una oración: "Sin actividad en los últimos 30 días". */
 export const PERIOD_IN_SENTENCE: Record<SummaryPeriod, string> = {
   '30D': 'en los últimos 30 días',
+  '60D': 'en los últimos 60 días',
+  '90D': 'en los últimos 90 días',
   ANIO: 'este año',
 };
 
+/** Cortos: entran los cuatro en el ancho del celular. */
 export const PERIOD_LABELS: Record<SummaryPeriod, string> = {
-  '30D': 'Últimos 30 días',
+  '30D': '30 días',
+  '60D': '60 días',
+  '90D': '90 días',
   ANIO: 'Este año',
 };
+
+const DIAS = { '30D': 30, '60D': 60, '90D': 90 } as const;
 
 /** `from`/`to` de cada período, en fechas de Argentina. */
 export function periodRange(
@@ -22,7 +32,7 @@ export function periodRange(
 ): { from: string; to: string } {
   const hoy = diaArgentino(now);
   if (period === 'ANIO') return { from: `${hoy.slice(0, 4)}-01-01`, to: hoy };
-  return { from: diaArgentino(now, -29), to: hoy };
+  return { from: diaArgentino(now, -(DIAS[period] - 1)), to: hoy };
 }
 
 /** Sin consultas, pagos ni accesos: se muestra un vacío en vez de cuatro ceros. */
