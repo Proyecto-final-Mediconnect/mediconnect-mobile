@@ -74,6 +74,7 @@ const ICONOS: Record<string, IconName> = {
   REEMBOLSO_TOTAL: 'cash-outline',
   REEMBOLSO_ACTUALIZADO: 'cash-outline',
   CANCELACION_CONFIRMADA: 'close-circle-outline',
+  RESERVA_VENCIDA: 'close-circle-outline',
   PLAZO_REPROGRAMACION_POR_VENCER: 'time-outline',
   RECORDATORIO_24H: 'time-outline',
   RECORDATORIO_1H: 'time-outline',
