@@ -13,6 +13,8 @@ import {
   splitByTime,
 } from '../features/appointments/lib/appointments';
 import { greeting, laterAppointments, pastProfessionals } from '../features/appointments/lib/home';
+import { reprogramLead, reprogramTaskDetail } from '../features/appointments/lib/reprogramCause';
+import { cuando } from '../features/appointments/lib/timeline';
 import type { Appointment } from '../features/appointments/types';
 import type { MediPassAccess } from '../features/medipass/types';
 import { PastProfessionalCard } from '../features/catalog/components/PastProfessionalCard';
@@ -125,7 +127,8 @@ export function HomeScreen(): React.JSX.Element {
       {aReprogramar ? (
         <Notice
           icon="alert-circle-outline"
-          message={`${professionalName(aReprogramar)} canceló tu turno del ${formatSentenceDay(aReprogramar.date, aReprogramar.startTime)}. Elegí qué hacer: no perdés lo que pagaste.`}
+          // ENG-277: "canceló" solo si canceló, y el plazo con lo que pasa si vence.
+          message={`${reprogramLead(aReprogramar, professionalName(aReprogramar), formatSentenceDay(aReprogramar.date, aReprogramar.startTime))} ${reprogramTaskDetail(cuando(aReprogramar.reprogramDeadline))}`}
           action={{ label: 'Elegir', onPress: () => abrirTurno(aReprogramar) }}
         />
       ) : null}

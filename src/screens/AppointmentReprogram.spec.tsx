@@ -92,7 +92,8 @@ describe('Turno a reprogramar (ENG-204)', () => {
 
     expect(await screen.findByText(/no va a poder atenderte/)).toBeInTheDocument();
     expect(screen.getByText('Motivo: “Tengo un congreso ese día.”')).toBeInTheDocument();
-    expect(screen.getByText(/automáticamente/)).toBeInTheDocument();
+    // ENG-277: el aviso del inicio también lo dice; alcanza con que esté.
+    expect(screen.getAllByText(/automáticamente/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('A reprogramar').length).toBeGreaterThan(0);
     // No es un turno terminado: no se ofrece volver a reservar.
     expect(screen.queryByRole('button', { name: /Volver a reservar/ })).not.toBeInTheDocument();
