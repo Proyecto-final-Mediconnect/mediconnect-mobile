@@ -20,6 +20,11 @@ describe('periodRange', () => {
     expect(periodRange('30D', NOW)).toEqual({ from: '2026-10-16', to: '2026-11-14' });
   });
 
+  it('test_should_compute_60_and_90_days_given_reference_date (ENG-280)', () => {
+    expect(periodRange('60D', NOW)).toEqual({ from: '2026-09-16', to: '2026-11-14' });
+    expect(periodRange('90D', NOW)).toEqual({ from: '2026-08-17', to: '2026-11-14' });
+  });
+
   it('este año arranca el 1 de enero', () => {
     expect(periodRange('ANIO', NOW)).toEqual({ from: '2026-01-01', to: '2026-11-14' });
   });
