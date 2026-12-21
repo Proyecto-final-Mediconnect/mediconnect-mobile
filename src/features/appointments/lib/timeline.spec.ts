@@ -93,6 +93,23 @@ describe('appointmentTimeline', () => {
       expect(pasos.slice(-2)).toEqual(['Se canceló el turno', 'Te devolvimos $9.000']);
     });
 
+    it('test_should_date_refund_step_given_refunded_appointment', () => {
+      // ENG-304: «Te devolvimos $100» no tenía fecha.
+      const devuelto = appointmentTimeline(
+        cancelado({ amount: 9000, status: 'PROCESADO', processedAt: '2026-10-22T15:30:00Z' }),
+        PAGO,
+        AHORA,
+      ).at(-1);
+      const pendiente = appointmentTimeline(
+        cancelado({ amount: 9000, status: 'PENDIENTE', processedAt: null }),
+        PAGO,
+        AHORA,
+      ).at(-1);
+
+      expect(devuelto).toMatchObject({ title: 'Te devolvimos $9.000', when: '22 oct · 12:30' });
+      expect(pendiente?.when).toBeNull();
+    });
+
     it('uno pendiente queda en curso y uno rechazado se devuelve por transferencia', () => {
       expect(
         appointmentTimeline(cancelado({ amount: 18000, status: 'PENDIENTE' }), PAGO, AHORA).at(-1),

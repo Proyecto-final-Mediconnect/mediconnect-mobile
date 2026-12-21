@@ -203,7 +203,9 @@ describe('Mis turnos (ENG-115)', () => {
     );
 
     // El primero es el turno sin pagar; el otro, uno liberado de hace un mes.
-    fireEvent.click(lista().getAllByRole('button', { name: 'Ver el turno con Tomás Aliaga' })[0]!);
+    fireEvent.click(
+      lista().getAllByRole('button', { name: /^Ver el turno con Tomás Aliaga, el / })[0]!,
+    );
 
     expect(await screen.findByText('Tu turno')).toBeInTheDocument();
     expect(screen.getByText('Reservaste el turno')).toBeInTheDocument();
@@ -215,7 +217,9 @@ describe('Mis turnos (ENG-115)', () => {
   it('el detalle de un turno pasado ofrece volver a reservar con el profesional', async () => {
     await abrirTurnos();
 
-    fireEvent.click(lista().getAllByRole('button', { name: 'Ver el turno con Ana García' })[0]!);
+    fireEvent.click(
+      lista().getAllByRole('button', { name: /^Ver el turno con Ana García, el / })[0]!,
+    );
 
     expect(await screen.findByText('Tu turno')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Volver a reservar con Ana' })).toBeInTheDocument();

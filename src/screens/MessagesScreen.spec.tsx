@@ -180,7 +180,7 @@ describe('Una conversación (ENG-152)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Turnos' }));
     const lista = within(await screen.findByTestId('lista-turnos'));
     const completado = lista
-      .getAllByRole('button', { name: 'Ver el turno con Ana García' })
+      .getAllByRole('button', { name: /^Ver el turno con Ana García, el / })
       .find((b) => within(b).queryByText('Completado'))!;
     fireEvent.click(completado);
     fireEvent.click(await screen.findByRole('button', { name: 'Escribirle a Ana' }));

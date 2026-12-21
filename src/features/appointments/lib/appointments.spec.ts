@@ -10,6 +10,7 @@ import {
   formatShortDay,
   isActive,
   nextAppointment,
+  openAppointmentLabel,
   professionalName,
   splitByTime,
   statusLabel,
@@ -171,5 +172,13 @@ describe('turno a reprogramar (ENG-204)', () => {
     const t = { status: 'A_REPROGRAMAR' } as Appointment;
     expect(awaitsPatientChoice(t)).toBe(true);
     expect(isActive(t)).toBe(false);
+  });
+});
+
+describe('openAppointmentLabel (ENG-304)', () => {
+  it('test_should_announce_date_given_appointment_row', () => {
+    expect(openAppointmentLabel(turno())).toBe(
+      'Ver el turno con Valeria Ocampo, el jueves 3 de septiembre a las 09:30',
+    );
   });
 });

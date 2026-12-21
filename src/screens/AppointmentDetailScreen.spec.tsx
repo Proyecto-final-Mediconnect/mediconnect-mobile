@@ -29,7 +29,7 @@ async function abrirConsultaHecha(...handlers: Parameters<typeof renderApp>): Pr
   fireEvent.click(screen.getByRole('tab', { name: 'Turnos' }));
   const lista = within(await screen.findByTestId('lista-turnos'));
   const completado = lista
-    .getAllByRole('button', { name: 'Ver el turno con Ana García' })
+    .getAllByRole('button', { name: /^Ver el turno con Ana García, el / })
     .find((b) => within(b).queryByText('Completado'))!;
   fireEvent.click(completado);
   await screen.findByText('Tu turno');
@@ -200,7 +200,9 @@ describe('La reseña de una consulta (ENG-80)', () => {
     await renderApp();
     fireEvent.click(screen.getByRole('tab', { name: 'Turnos' }));
     const lista = within(await screen.findByTestId('lista-turnos'));
-    fireEvent.click(lista.getAllByRole('button', { name: 'Ver el turno con Tomás Aliaga' })[0]!);
+    fireEvent.click(
+      lista.getAllByRole('button', { name: /^Ver el turno con Tomás Aliaga, el / })[0]!,
+    );
 
     expect(await screen.findByText('Tu turno')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('QUÉ PASÓ')).toBeInTheDocument());
@@ -214,7 +216,7 @@ describe('Probar cámara y micrófono desde el turno', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Turnos' }));
     const lista = within(await screen.findByTestId('lista-turnos'));
     const porVenir = lista
-      .getAllByRole('button', { name: 'Ver el turno con Martín Olivares' })
+      .getAllByRole('button', { name: /^Ver el turno con Martín Olivares, el / })
       .find((b) => within(b).queryByText('Confirmado'))!;
     fireEvent.click(porVenir);
     await screen.findByText('Tu turno');

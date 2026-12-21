@@ -5,7 +5,12 @@ import { Chip } from '../../../shared/ui/Chip';
 import { colors, fonts, fontSize, spacing } from '../../../shared/ui/theme';
 import { dayParts } from '../lib/booking';
 import { refundStep } from '../lib/timeline';
-import { professionalName, statusLabel, statusTone } from '../lib/appointments';
+import {
+  openAppointmentLabel,
+  professionalName,
+  statusLabel,
+  statusTone,
+} from '../lib/appointments';
 import type { Appointment } from '../types';
 import { DateBadge } from './DateBadge';
 
@@ -55,7 +60,7 @@ export function CompactAppointmentRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ver el turno con ${professionalName(appointment)}`}
+      accessibilityLabel={openAppointmentLabel(appointment)}
       onPress={onPress}
       style={({ pressed }) => [styles.fila, !last && styles.borde, pressed && styles.presionada]}
     >

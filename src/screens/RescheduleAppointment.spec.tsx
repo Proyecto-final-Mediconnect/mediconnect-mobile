@@ -12,7 +12,7 @@ async function abrirTurnoConOlivares(...respuestas: Parameters<typeof renderApp>
   await renderApp(...respuestas);
   fireEvent.click(screen.getByRole('tab', { name: 'Turnos' }));
   const lista = within(await screen.findByTestId('lista-turnos'));
-  fireEvent.click(lista.getByRole('button', { name: 'Ver el turno con Martín Olivares' }));
+  fireEvent.click(lista.getByRole('button', { name: /^Ver el turno con Martín Olivares, el / }));
   await screen.findByText('Tu turno');
 }
 

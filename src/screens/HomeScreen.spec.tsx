@@ -188,7 +188,9 @@ describe('Inicio', () => {
   it('la próxima consulta y las filas de "Después" abren el detalle del turno', async () => {
     await renderApp();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver el turno con Valeria Ocampo' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Ver el turno con Valeria Ocampo, el / }),
+    );
     expect(await screen.findByText('Cancelar el turno')).toBeInTheDocument();
   });
 
@@ -196,7 +198,9 @@ describe('Inicio', () => {
     await renderApp();
 
     fireEvent.click(
-      (await screen.findAllByRole('button', { name: 'Ver el turno con Martín Olivares' }))[0]!,
+      (
+        await screen.findAllByRole('button', { name: /^Ver el turno con Martín Olivares, el / })
+      )[0]!,
     );
     expect(await screen.findByText('Cancelar el turno')).toBeInTheDocument();
   });

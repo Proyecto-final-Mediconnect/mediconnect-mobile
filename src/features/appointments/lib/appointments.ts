@@ -200,6 +200,17 @@ export function formatPrice(amount: number): string {
   return resto === 0 ? `$${enteros}` : `$${enteros},${resto.toString().padStart(2, '0')}`;
 }
 
+/**
+ * Lo que anuncia el lector de pantalla al tocar un turno (ENG-304). Antes todos
+ * decían «Ver el turno con Ana García» y no se distinguían entre sí.
+ */
+export function openAppointmentLabel(appointment: Appointment): string {
+  return `Ver el turno con ${professionalName(appointment)}, el ${formatSentenceDay(
+    appointment.date,
+    appointment.startTime,
+  )}`;
+}
+
 export function professionalName(appointment: Appointment): string {
   const p = appointment.professional;
   // Es una consulta médica: perder el nombre es mejor que perder el turno.
