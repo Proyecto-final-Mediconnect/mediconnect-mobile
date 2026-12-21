@@ -9,6 +9,7 @@ import { JoinConsultationButton } from '../../video/components/JoinConsultationB
 import {
   canCancel,
   formatPrice,
+  openAppointmentLabel,
   professionalName,
   statusLabel,
   statusTone,
@@ -51,7 +52,7 @@ export function AppointmentCard({
     <View style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Ver el turno con ${professionalName(appointment)}`}
+        accessibilityLabel={openAppointmentLabel(appointment)}
         disabled={!onOpen}
         onPress={() => onOpen?.(appointment)}
         style={({ pressed }) => [styles.fila, pressed && styles.presionada]}

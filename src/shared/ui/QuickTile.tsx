@@ -27,7 +27,9 @@ export function QuickTile({ icon, title, caption, onPress }: QuickTileProps): Re
     >
       <Ionicons name={icon} size={22} color={colors.brandHover} />
       <Text style={styles.titulo}>{title}</Text>
-      <Text style={styles.caption} numberOfLines={2}>
+      {/* ENG-304: con tres tarjetas en fila, a 350 px dos renglones cortaban
+          «Tus consultas, estudios y…». */}
+      <Text style={styles.caption} numberOfLines={3}>
         {caption}
       </Text>
     </Pressable>

@@ -183,7 +183,9 @@ export function appointmentTimeline(
         tone: 'bad',
       });
     }
-    if (reembolso) pasos.push({ key: 'reembolso', when: null, ...reembolso });
+    // ENG-304: «Te devolvimos» con la fecha de la devolución.
+    if (reembolso)
+      pasos.push({ key: 'reembolso', when: cuandoSeDevolvio(appointment), ...reembolso });
     return pasos;
   }
   if (status === 'LIBERADO') {
@@ -193,7 +195,9 @@ export function appointmentTimeline(
       when: null,
       tone: 'bad',
     });
-    if (reembolso) pasos.push({ key: 'reembolso', when: null, ...reembolso });
+    // ENG-304: «Te devolvimos» con la fecha de la devolución.
+    if (reembolso)
+      pasos.push({ key: 'reembolso', when: cuandoSeDevolvio(appointment), ...reembolso });
     return pasos;
   }
 
@@ -237,4 +241,10 @@ export function appointmentTimeline(
     });
   }
   return pasos;
+}
+
+/** La fecha de la devolución, solo si ya quedó hecha (ENG-304). */
+function cuandoSeDevolvio(appointment: Appointment): string | null {
+  const refund = appointment.refundState;
+  return refund?.status === 'PROCESADO' ? cuando(refund.processedAt) : null;
 }

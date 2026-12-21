@@ -5,7 +5,13 @@ import { Button } from '../../../shared/ui/Button';
 import { Chip } from '../../../shared/ui/Chip';
 import { colors, fonts, fontSize, radius, spacing } from '../../../shared/ui/theme';
 import { JoinConsultationButton } from '../../video/components/JoinConsultationButton';
-import { formatShortDay, professionalName, statusLabel, statusTone } from '../lib/appointments';
+import {
+  openAppointmentLabel,
+  formatShortDay,
+  professionalName,
+  statusLabel,
+  statusTone,
+} from '../lib/appointments';
 import { joinStateOf, timeUntilOpen, UNPAID_JOIN_MESSAGE } from '../lib/join-window';
 import type { Appointment } from '../types';
 
@@ -62,9 +68,7 @@ export function NextAppointmentCard({
           que un toque en él no abra también el turno. */}
       <Pressable
         accessibilityRole={onOpen ? 'button' : undefined}
-        accessibilityLabel={
-          onOpen ? `Ver el turno con ${professionalName(appointment)}` : undefined
-        }
+        accessibilityLabel={onOpen ? openAppointmentLabel(appointment) : undefined}
         disabled={!onOpen}
         onPress={onOpen}
         style={({ pressed }) => pressed && styles.presionada}

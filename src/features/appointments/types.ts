@@ -76,6 +76,8 @@ export interface AppointmentRefundState {
   /** ENG-261: MercadoPago no lo pudo devolver y MediConnect lo devolvió por
    *  transferencia. Opcional: un backend anterior no lo manda. */
   returnedManually?: boolean;
+  /** ENG-304: cuándo quedó devuelto (ISO). Opcional: un backend anterior no lo manda. */
+  processedAt?: string | null;
 }
 
 /* Disponibilidad y reserva (ENG-133): `GET /professionals/:id/availability` y `POST /appointments`. */
