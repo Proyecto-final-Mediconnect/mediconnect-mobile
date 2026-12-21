@@ -15,6 +15,8 @@ export function buildCatalogQuery(filters: CatalogFilters, page: number): string
   if (filters.search.trim() !== '') params.set('search', filters.search.trim());
   for (const id of filters.specialtyIds) params.append('specialtyId', id);
   if (filters.maxPrice !== null) params.set('maxPrice', String(filters.maxPrice));
+  // El orden por defecto no viaja: un backend sin `orden` respondería 400.
+  if (filters.orden !== 'nombre') params.set('orden', filters.orden);
   return params.toString();
 }
 
